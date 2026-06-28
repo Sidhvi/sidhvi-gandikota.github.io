@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Reputation-Based Dynamic Merchant Pricing - Standalone Mechanic Deep Dive">
+    <title>Dynamic Merchant Pricing - Sidhvi's Design Journal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Mercantile ledger theme: ledger green + aged copper + coin gold */
+            --emerald: #4fae7b;
+            --emerald-dim: #2f6b4a;
+            --copper: #c98a3c;
+            --copper-dim: #8a5c25;
+            --coin: #e3c16f;
+            --coin-pale: #f3e2b0;
+            --ink: #cbb386;
+            --bg: #0a0d0a;
+            --panel: #141914;
+            --border: rgba(201, 138, 60, 0.45);
+            --border-green: rgba(79, 174, 123, 0.4);
+        }
+
+        * { font-family: 'Crimson Text', Georgia, serif; box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 15% 25%, rgba(79, 174, 123, 0.07) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 75%, rgba(201, 138, 60, 0.07) 0%, transparent 55%);
+            background-attachment: fixed;
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, #0a0d0a 0%, rgba(10,13,10,0.93) 100%);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(8px);
+            padding: 0 2.5rem;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-left { display: flex; align-items: center; gap: 1rem; }
+
+        .nav-back {
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.15em;
+            color: var(--copper-dim);
+            text-decoration: none;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: color 0.2s;
+        }
+        .nav-back:hover { color: var(--coin); }
+
+        .nav-sep { width: 1px; height: 16px; background: var(--border); }
+
+        .nav-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Cinzel', serif;
+            font-size: xx-large;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        /* ─── HEADER ─── */
+        .mechanic-header {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 4rem 150px 1rem;
+        }
+
+        .breadcrumb {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            color: var(--copper-dim);
+            text-transform: uppercase;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .breadcrumb a { color: var(--copper-dim); text-decoration: none; transition: color 0.2s; }
+        .breadcrumb a:hover { color: var(--coin); }
+
+        .header-plate {
+            background: linear-gradient(135deg, #141914 0%, #1c241b 50%, #141914 100%);
+            border: 2px solid var(--copper-dim);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 0 30px rgba(201,138,60,0.12);
+            padding: 2.5rem 2.5rem 2rem;
+            position: relative;
+        }
+        /* corner coins */
+        .coin-corner {
+            position: absolute;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+        .cc-tl { top: 12px; left: 12px; }
+        .cc-tr { top: 12px; right: 12px; }
+        .cc-bl { bottom: 12px; left: 12px; }
+        .cc-br { bottom: 12px; right: 12px; }
+
+        .badge-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+        .badge {
+            font-family: 'Cinzel', serif;
+            font-size: 0.55rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border: 1px solid;
+        }
+        .badge-standalone { color: var(--emerald); border-color: var(--border-green); }
+        .badge-system { color: var(--copper); border-color: var(--border); }
+
+        .mechanic-title {
+            font-family: 'Cinzel Decorative', 'Cinzel', serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            color: var(--coin);
+            letter-spacing: 0.04em;
+            line-height: 1.15;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 40px rgba(227,193,111,0.22);
+        }
+
+        .mechanic-lore {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: var(--coin-pale);
+            max-width: 640px;
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .meta-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #10140f 0%, #1a201a 100%);
+            border: 1px solid var(--copper-dim);
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            color: var(--coin);
+            text-transform: uppercase;
+        }
+
+        /* ── GIF CARDS (aligned to other pages) ── */
+        .gif-card {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, #10140f 0%, #1a201a 100%);
+            border: 1px solid var(--border-green);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .gif-card img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            display: block;
+            border-bottom: 1px solid var(--border-green);
+        }
+        .gif-card-body {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .gif-card-title {
+            color: #10140f;
+            font-weight: bold;
+            font-size: 1em;
+            margin-bottom: 0.5rem;
+        }
+        .gif-card-desc {
+            color: var(--ink);
+            font-size: 0.88em;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        /* ─── TABS ─── */
+        .tabs-container { max-width: 100%; margin: 2.5rem auto 0; padding: 0 150px; }
+
+        .tab-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+        .tab-button {
+            padding: 0.65rem 1.25rem;
+            background: linear-gradient(135deg, #10140f 0%, #1a201a 100%);
+            border: 1px solid var(--copper-dim);
+            color: var(--copper);
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+        .tab-button:hover {
+            background: linear-gradient(135deg, #1a201a 0%, #232c22 100%);
+            color: var(--coin);
+            border-color: var(--coin);
+        }
+        .tab-button.active {
+            background: linear-gradient(135deg, var(--emerald-dim) 0%, #244e37 100%);
+            border-color: var(--coin);
+            color: var(--coin-pale);
+            box-shadow: 0 0 20px rgba(79,174,123,0.35);
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ─── CONTENT ─── */
+        .section-container { padding-bottom: 1rem; }
+
+        .section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5em;
+            color: var(--coin);
+            border-bottom: 2px solid var(--copper-dim);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        .content-block { color: var(--ink); line-height: 1.85; margin-bottom: 1.5rem; font-size: 1.05rem; }
+
+        .subsection {
+            background: linear-gradient(135deg, #10140f 0%, #1a201a 100%);
+            border-left: 4px solid var(--emerald-dim);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            box-shadow: inset 0 0 12px rgba(79,174,123,0.06);
+        }
+        .subsection-title { color: var(--coin); font-family: 'Cinzel', serif; font-size: 1.1em; font-weight: 600; margin-bottom: 0.75rem; }
+        .subsection-text { color: var(--ink); line-height: 1.75; }
+        .subsection-text strong { color: var(--emerald); }
+
+        /* design-goal cards */
+        .goal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .goal-card {
+            background: linear-gradient(135deg, #141914 0%, #1c241b 100%);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        .goal-card:hover { border-color: var(--coin); box-shadow: 0 0 20px rgba(201,138,60,0.2); transform: translateY(-3px); }
+        .goal-icon { font-size: 2em; margin-bottom: 0.5rem; }
+        .goal-name { color: var(--coin); font-family: 'Cinzel', serif; font-size: 1.05em; font-weight: 600; margin-bottom: 0.5rem; }
+        .goal-desc { color: var(--ink); line-height: 1.6; font-size: 0.95em; }
+
+        /* formula block */
+        .formula-block {
+            background: linear-gradient(135deg, #0e120e 0%, #161c16 100%);
+            border: 1px solid var(--border-green);
+            border-radius: 4px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+        .formula-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--emerald);
+            margin-bottom: 1rem;
+        }
+        .formula {
+            font-family: 'Space Mono', 'Courier New', monospace;
+            font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+            color: var(--coin-pale);
+            line-height: 1.8;
+            letter-spacing: 0.02em;
+        }
+        .formula .var { color: var(--emerald); }
+        .formula .num { color: var(--copper); }
+        .formula-note { margin-top: 1rem; font-style: italic; font-size: 0.95rem; color: var(--ink); }
+
+        /* tier table */
+        .tier-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-family: 'Crimson Text', serif; }
+        .tier-table th {
+            font-family: 'Cinzel', serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--coin);
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 2px solid var(--copper-dim);
+        }
+        .tier-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(201,138,60,0.18);
+            color: var(--ink);
+            font-size: 1rem;
+        }
+        .tier-table tr:hover td { background: rgba(79,174,123,0.05); }
+        .tier-name { font-family: 'Cinzel', serif; font-weight: 600; letter-spacing: 0.05em; }
+        .tier-pill {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            border: 1px solid;
+        }
+        .pill-hostile { color: #e06a55; border-color: rgba(224,106,85,0.5); }
+        .pill-neutral { color: var(--copper); border-color: var(--border); }
+        .pill-honored { color: var(--emerald); border-color: var(--border-green); }
+
+        /* interactive curve */
+        .curve-wrap {
+            background: linear-gradient(135deg, #0e120e 0%, #161c16 100%);
+            border: 1px solid var(--border-green);
+            border-radius: 4px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+        }
+        .curve-title { font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--emerald); margin-bottom: 1.25rem; }
+        .slider-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .slider-label { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--coin); white-space: nowrap; }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none;
+            flex: 1; min-width: 180px; height: 4px;
+            background: linear-gradient(90deg, #e06a55, var(--copper), var(--emerald));
+            border-radius: 2px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            border: 1px solid #0a0d0a; cursor: pointer; box-shadow: 0 0 8px rgba(227,193,111,0.5);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            border: 1px solid #0a0d0a; cursor: pointer;
+        }
+        .readout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; }
+        .readout {
+            text-align: center;
+            background: #10140f;
+            border: 1px solid var(--copper-dim);
+            border-radius: 4px;
+            padding: 1rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .readout-label { font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--copper-dim); margin-bottom: 0.4rem; }
+        .readout-value { font-family: 'Space Mono', monospace; font-size: 1.4rem; color: var(--coin-pale); }
+        .readout-sub { font-size: 0.78rem; color: var(--ink); margin-top: 0.2rem; font-style: italic; }
+
+        /* blueprint flow steps */
+        .flow-step {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            background: linear-gradient(135deg, #141914 0%, #1c241b 100%);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--emerald-dim);
+            border-radius: 4px;
+            padding: 1.25rem 1.5rem;
+            margin: 1rem 0;
+        }
+        .flow-num {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--coin);
+            min-width: 2rem;
+        }
+        .flow-body-title { font-family: 'Cinzel', serif; color: var(--coin); font-size: 1em; font-weight: 600; margin-bottom: 0.35rem; }
+        .flow-body-text { color: var(--ink); line-height: 1.65; font-size: 0.98rem; }
+        .flow-body-text code {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85em;
+            color: var(--emerald);
+            background: rgba(79,174,123,0.08);
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        /* media */
+        .media-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .media-frame {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            aspect-ratio: 16/9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .media-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .media-placeholder {
+            display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+            color: var(--copper-dim); text-align: center; padding: 1rem;
+        }
+        .media-placeholder-icon { font-size: 2em; opacity: 0.5; }
+        .media-placeholder-label { font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; }
+        .media-caption { font-size: 0.85rem; color: var(--ink); font-style: italic; margin-top: 0.5rem; text-align: center; }
+
+        /* pull quote */
+        .pull-quote {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1.15rem;
+            color: var(--coin-pale);
+            text-align: center;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            line-height: 1.7;
+        }
+
+        /* tags */
+        .skills-cloud { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.5rem 0; }
+        .skill-pin {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--copper-dim);
+            color: var(--copper);
+            transition: all 0.3s;
+        }
+        .skill-pin:hover { background: rgba(201,138,60,0.1); color: var(--coin); box-shadow: 0 0 10px rgba(201,138,60,0.25); }
+
+        /* ─── FOOTER ─── */
+        footer { text-align: center; padding: 3rem 2rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+        .footer-text { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.15em; color: var(--coin); text-transform: uppercase; }
+        .footer-sub { font-size: 0.65rem; color: var(--copper-dim); margin-top: 0.5rem; letter-spacing: 0.1em; }
+
+        @media (max-width: 768px) {
+            nav { padding: 0 1.5rem; }
+            .mechanic-header, .tabs-container { padding-left: 1.5rem; padding-right: 1.5rem; }
+            .media-grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGATION -->
+    <nav>
+        <div class="nav-left">
+            <a class="nav-back" href="index.html">← Design Journal</a>
+        </div>
+        <div class="nav-title">Dynamic Merchant Pricing</div>
+    </nav>
+
+    <!-- HEADER -->
+    <header class="mechanic-header">
+
+        <div class="header-plate">
+            <div class="coin-corner cc-tl"></div>
+            <div class="coin-corner cc-tr"></div>
+            <div class="coin-corner cc-bl"></div>
+            <div class="coin-corner cc-br"></div>
+
+            <div class="badge-row">
+                <span class="badge badge-standalone">Standalone Mechanic</span>
+                <span class="badge badge-system">Systems &amp; Economy Design</span>
+            </div>
+
+            <h1 class="mechanic-title">Reputation-Based Merchant Pricing</h1>
+
+            <p class="mechanic-lore">
+                Merchants are not blind to who you are. A faction that trusts your clan opens its coffers and lowers its prices; one that resents you marks every good up in spite. Standing becomes a currency of its own.
+            </p>
+
+            <div class="meta-row">
+                <div class="meta-item">⚙ Unreal Engine 5</div>
+                <div class="meta-item">🪙 Economy Design</div>
+                <div class="meta-item">📜 Blueprint System</div>
+                <div class="meta-item">⚖ Reputation-Driven</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs-container">
+        <div class="tab-buttons">
+            <button class="tab-button active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-button" onclick="switchTab('formula')">The Formula</button>
+            <button class="tab-button" onclick="switchTab('tiers')">Tiers &amp; Curve</button>
+            <button class="tab-button" onclick="switchTab('blueprint')">Blueprint Logic</button>
+            <button class="tab-button" onclick="switchTab('design')">Design Philosophy</button>
+            <button class="tab-button" onclick="switchTab('learnings')">Learnings</button>
+        </div>
+
+        <!-- TAB 1: OVERVIEW -->
+        <div id="overview" class="tab-content active">
+            <div class="section-container">
+                <div class="section-title">🪙 What This Mechanic Does</div>
+                <div class="content-block">
+                    Every merchant belongs to a faction. When the player asks for a price, the system reads how that faction feels about the player's clan and adjusts the cost on the spot. A single base price flows through the merchant unchanged for strangers, but bends - up or down - for those whose reputation precedes them.
+                </div>
+                <div class="content-block">
+                    The result is a living economy where <strong style="color:var(--emerald);">reputation has tangible, immediate weight</strong>. Players feel their reputation in their coin purse, not just in a menu. Cultivating standing with a merchant faction becomes a strategic investment, and burning bridges has a price tag.
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Why It Lives Here, Not in a Project</div>
+                    <div class="subsection-text">
+                        This system was originally explored for <strong>Project Whimsical</strong>, but fully integrating clans and their relationships into the existing systems would have made that project too dense and pulled focus away from its core. Rather than bury it, it lives here as a <strong>self-contained, portable mechanic</strong> - designed to drop into any RPG with factions and a reputation tracker.
+                    </div>
+                </div>
+
+                <div class="skills-cloud">
+                    <span class="skill-pin">Economy Design</span>
+                    <span class="skill-pin">Reputation Systems</span>
+                    <span class="skill-pin">Faction Design</span>
+                    <span class="skill-pin">Blueprints</span>
+                </div>
+
+                <div class="section-title">🎯 The Intent Behind It</div>
+                <div class="content-block">
+                    The starting question was simple: <strong style="color:var(--emerald);">'What if reputation actually changed what you paid?'</strong> In most RPGs, standing with a faction unlocks dialogue, quests, or a flat vendor discount - but the merchant's day-to-day prices rarely <em>feel</em> like a reaction to who you are. I wanted reputation to land somewhere the player checks constantly: the price tag.
+                </div>
+                <div class="content-block">
+                    The goal was to make standing <strong>tangible and continuous</strong> rather than a binary "ally / enemy" flag - a single number that quietly reshapes the economy around the player as relationships shift.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">🪙</div>
+                        <div class="goal-name">Make reputation felt</div>
+                        <div class="goal-desc">Move reputation out of menus and into a number players see every transaction - the price they pay.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🌍</div>
+                        <div class="goal-name">A reactive world</div>
+                        <div class="goal-desc">Merchants should behave like people with opinions, not static price lists indifferent to the player.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🧩</div>
+                        <div class="goal-name">Keep it portable</div>
+                        <div class="goal-desc">Build it small and dependency-light so the idea survives outside the project it was born in.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: LEARNINGS -->
+        <div id="learnings" class="tab-content">
+            <div class="section-container">
+                
+                <div class="section-title" style="margin-top:2.5rem;">🔀 Why It's Different</div>
+                <div class="content-block">
+                    Most shipped implementations treat reputation pricing as a <strong>stepped, one-directional perk</strong>. This takes a different stance on three counts.
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Continuous, not tiered thresholds</div>
+                        <div class="flow-body-text">Common designs snap to brackets - hit "Friendly" and unlock a flat 10% off. Here the multiplier moves <strong style="color:var(--emerald);">smoothly with every reputation point</strong>, so progress is always felt, never gated behind the next breakpoint.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Symmetric - penalties exist</div>
+                        <div class="flow-body-text">Most games only ever <em>discount</em>; the worst case is paying full price. This curve <strong style="color:#e06a55;">marks prices up to 150%</strong> for hostile standing, so neglect and hostility carry a real, ongoing cost - not just a locked door.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">Faction-driven, not vendor-by-vendor</div>
+                        <div class="flow-body-text">Pricing keys off the merchant's <strong>faction</strong> reputation, so your reputation propagates across every trader who shares that allegiance - your name travels, rather than being rebuilt at each shop counter.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Honest Caveat</div>
+                    <div class="subsection-text">
+                        This isn't claiming no game has done continuous or symmetric pricing - plenty of systems are more sophisticated. The point of difference is the <strong>deliberate combination</strong>: continuous + symmetric + faction-scoped, kept small enough to stay portable. It's a design stance, not a claim of novelty.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">📚 What I Learned</div>
+                <div class="content-block">
+                    Building this surfaced a few lessons worth keeping for the next system.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">⛓️‍💥</div>
+                        <div class="goal-name">No chained price</div>
+                        <div class="goal-desc">Having a price system that is driven by player's actions rather than hardcoded values can lead to an immersive experience of players with minimal system overhead.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">📏</div>
+                        <div class="goal-name">Linear reads clearly</div>
+                        <div class="goal-desc">I considered curved scaling, but a straight line with a clean "50 = fair" anchor is something players grasp instantly. Readability beat cleverness.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🎛️</div>
+                        <div class="goal-name">Tune from one node</div>
+                        <div class="goal-desc">Routing the entire feel through a single Map Range Clamped node means the whole economy can be re-balanced by editing two numbers - design power from a tiny surface.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="formula" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">📐 The Pricing Formula</div>
+                <div class="content-block">
+                    Reputation with a merchant faction is tracked on a <strong>0–100</strong> scale. That value is mapped - linearly and clamped - onto a price multiplier between <strong>1.5×</strong> and <strong>0.5×</strong>. The multiplier scales the base price, which is then rounded to a whole coin value.
+                </div>
+
+                <div class="formula-block">
+                    <div class="formula-label">Price Multiplier</div>
+                    <div class="formula">
+                        multiplier = <span class="num">1.5</span> − <span class="num">0.01</span> × <span class="var">reputation</span>
+                    </div>
+                    <div class="formula-note">clamped to the range [<span style="color:var(--copper)">0.5</span>, <span style="color:var(--copper)">1.5</span>]</div>
+                </div>
+
+                <div class="formula-block">
+                    <div class="formula-label">Adjusted Price</div>
+                    <div class="formula">
+                        adjusted = round( <span class="var">basePrice</span> × multiplier )
+                    </div>
+                    <div class="formula-note">If the faction has no tracked reputation, the base price is returned unchanged.</div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Reading the Mapping</div>
+                    <div class="subsection-text">
+                        The engine implements this with a <strong>Map Range Clamped</strong> node: input range <code style="color:var(--emerald)">0 → 100</code> (reputation) maps to output range <strong>1.5 → 0.5</strong> (multiplier). Note the deliberate inversion - <strong>higher reputation yields a lower multiplier</strong>, because friends pay less. The clamp guarantees prices never run below half or above one-and-a-half, no matter how reputation values are sourced.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: TIERS & CURVE -->
+        <div id="tiers" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">⚖ Reputation Tiers</div>
+                <div class="content-block">
+                    The continuous curve reads naturally as three felt bands. The numbers are linear, but players experience them as distinct relationships with a merchant faction.
+                </div>
+
+                <table class="tier-table">
+                    <thead>
+                        <tr>
+                            <th>Tier</th>
+                            <th>Reputation</th>
+                            <th>Multiplier</th>
+                            <th>Effect on a 100-coin item</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="tier-name" style="color:#e06a55;">Hostile</td>
+                            <td><span class="tier-pill pill-hostile">0 – 25</span></td>
+                            <td>1.50× – 1.25×</td>
+                            <td>150 – 125 coins (markup)</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--copper);">Neutral</td>
+                            <td><span class="tier-pill pill-neutral">26 – 74</span></td>
+                            <td>1.24× – 0.76×</td>
+                            <td>124 – 76 coins (fair-ish)</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--emerald);">Honored</td>
+                            <td><span class="tier-pill pill-honored">75 – 100</span></td>
+                            <td>0.75× – 0.50×</td>
+                            <td>75 – 50 coins (discount)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="subsection">
+                    <div class="subsection-title">The Break-Even Point</div>
+                    <div class="subsection-text">
+                        At exactly <strong>reputation 50</strong>, the multiplier is <strong>1.0×</strong> - the player pays the true base price. Everything below 50 is a penalty for poor standing; everything above is a reward. This makes <strong>50 the psychological "neutral" anchor</strong> the rest of the curve pivots around.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">📈 Try the Curve</div>
+                <div class="content-block">
+                    Drag reputation and watch the price respond. (Base price fixed at 100 coins for illustration.)
+                </div>
+
+                <div class="curve-wrap">
+                    <div class="curve-title">Live Price Calculator</div>
+                    <div class="readout" style="margin-bottom: 1.5rem;">
+                        <div class="readout-label">Reputation</div>
+                        <div class="readout-value" id="repOut">50</div>
+                        <div class="readout-sub" id="tierOut">Neutral</div>
+
+                        <div class="slider-row" style="flex-direction: column; align-items: stretch;">
+                            <span class="slider-label">Reputation</span>
+                            <input type="range" id="repSlider" min="0" max="100" value="50" step="1">
+                        </div>
+                    </div>
+                    <div class="readout-grid">
+                        
+                        <div class="readout">
+                            <div class="readout-label">Multiplier</div>
+                            <div class="readout-value" id="multOut">1.00×</div>
+                            <div class="readout-sub">base × this</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Base Price</div>
+                            <div class="readout-value">100</div>
+                            <div class="readout-sub">coins</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Adjusted Price</div>
+                            <div class="readout-value" id="priceOut">100</div>
+                            <div class="readout-sub" id="deltaOut">at fair value</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: BLUEPRINT -->
+        <div id="blueprint" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">📜 Blueprint Logic - Get Price</div>
+                <div class="content-block">
+                    The mechanic is a single function, <strong>Get Price</strong>, taking <code style="font-family:'Space Mono',monospace;color:var(--emerald);">Base Price</code> and <code style="font-family:'Space Mono',monospace;color:var(--emerald);">Merchant Faction</code> and returning an <strong>Adjusted Price</strong>. It reads reputation from a reputation-tracking component on the player.
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Look up the faction's reputation</div>
+                        <div class="flow-body-text">Get the player's <code>Reputation Tracker</code> / <code>BPC Reputation</code> component and <code>FIND</code> the entry matching the incoming <code>Merchant Faction</code>.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Branch: is this faction tracked?</div>
+                        <div class="flow-body-text">A <code>Branch</code> checks whether the faction was found. <strong style="color:var(--emerald);">False</strong> → return <code>Base Price</code> unchanged (no relationship, no adjustment).</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">Map reputation to a multiplier</div>
+                        <div class="flow-body-text"><strong style="color:var(--emerald);">True</strong> → feed the reputation value into <code>Map Range Clamped</code>: In Range <code>0 → 100</code>, Out Range <code>1.5 → 0.5</code>.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">4</div>
+                    <div>
+                        <div class="flow-body-title">Apply &amp; round</div>
+                        <div class="flow-body-text">Multiply <code>Base Price</code> by the resulting multiplier, pass through <code>Round</code>, and return as <code>Adjusted Price</code>.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Blueprint Graph</div>
+                    <div class="subsection-text" style="margin-bottom:1rem;">The full node graph for the Get Price function.</div>
+                    <div class="media-grid-2" style="grid-template-columns:1fr;">
+                        <div>
+                            <div class="gif-card gif-card-wide">
+                                <img src="./projects/standalone-dynamic-pricing/GetPrice_BP.png" alt="GetPrice Blueprint">
+                                <div class="gif-card-body align-self-center">
+                                    <div class="gif-card-desc">The complete Get Price node graph: Find → Branch → Map Range Clamped → Round</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">In-Game Demonstration</div>
+                    <div class="subsection-text" style="margin-bottom:1rem;">Same item, different standing.</div>
+                    <div class="media-grid-2">
+                        <div>
+                                <div class="gif-card gif-card-wide">
+                                    <img src="./projects/standalone-dynamic-pricing/Vendor_0_Rep.gif" alt="0 Reputation">
+                                    <div class="gif-card-body align-self-center">
+                                        <div class="gif-card-desc">Lower Reputation: The Vendor marks goods up to 150%.</div>
+                                    </div>
+                                </div>
+                        </div>
+                        <div>
+                            <div class="gif-card gif-card-wide">
+                                <img src="./projects/standalone-dynamic-pricing/Vendor_100_Rep.gif" alt="100 Reputation">
+                                <div class="gif-card-body align-self-center">
+                                    <div class="gif-card-desc">Higher Reputation: The Vendor offers the same goods at 50%.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: Design Philosophy -->
+        <div id="design" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">🎯 Design Philosophy</div>
+                <div class="content-block">
+                    A few intentional choices shape how this mechanic feels at the counter.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">⚖</div>
+                        <div class="goal-name">Symmetric Stakes</div>
+                        <div class="goal-desc">The curve punishes and rewards equally - 1.5× at the bottom, 0.5× at the top. Reputation is never neutral-or-better; neglect costs you real coin.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🔒</div>
+                        <div class="goal-name">Clamped for Safety</div>
+                        <div class="goal-desc">The clamp guarantees prices stay within [0.5×, 1.5×] regardless of how reputation is sourced, so no edge case can produce free or absurdly priced goods.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🧩</div>
+                        <div class="goal-name">Portable by Design</div>
+                        <div class="goal-desc">It only needs a base price, a faction tag, and a reputation tracker. No assumptions about clans or quests bleed in, so it drops cleanly into other projects.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">👁️</div>
+                        <div class="goal-name">Readable to Players</div>
+                        <div class="goal-desc">Linear scaling and a clean 50 = fair anchor mean players intuit the relationship quickly: "they like me, so it's cheaper." No spreadsheet required.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Tuning Levers</div>
+                    <div class="subsection-text">
+                        The whole feel can be re-tuned by editing two fields on the <strong>Map Range Clamped</strong> node.
+                        To make the trade easier, Narrow the out-range to <strong>1.2 → 0.8</strong>. To make world harsher, Skew it to <strong>1.5 → 0.7</strong>. The system is made to fine tune without touching the underlying logic.
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Possible Extensions</div>
+                    <div class="subsection-text">
+                        The plan is to extend the system by taking merchants personal standing into consideration. This will enable unique NPC Merchants to have their own pricing curve, and allow for more complex relationships between the player and the world. <br>
+                        For example, a merchant may have a personal grudge against the player due to a quest decision, resulting in higher prices even if the faction is friendly.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-text">✦ Sidhvi's Design Journal ✦</div>
+        <div class="footer-sub">Standalone Mechanic - Reputation-Based Merchant Pricing</div>
+    </footer>
+
+    <script>
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            document.querySelector('.tabs-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Live price calculator
+        const slider = document.getElementById('repSlider');
+        const repOut = document.getElementById('repOut');
+        const tierOut = document.getElementById('tierOut');
+        const multOut = document.getElementById('multOut');
+        const priceOut = document.getElementById('priceOut');
+        const deltaOut = document.getElementById('deltaOut');
+        const BASE = 100;
+
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+        function update() {
+            const rep = parseInt(slider.value, 10);
+            const mult = clamp(1.5 - 0.01 * rep, 0.5, 1.5);
+            const price = Math.round(BASE * mult);
+
+            repOut.textContent = rep;
+            multOut.textContent = mult.toFixed(2) + '×';
+            priceOut.textContent = price;
+
+            let tier, color;
+            if (rep <= 25) { tier = 'Hostile'; color = '#e06a55'; }
+            else if (rep <= 74) { tier = 'Neutral'; color = '#c98a3c'; }
+            else { tier = 'Honored'; color = '#4fae7b'; }
+            tierOut.textContent = tier;
+            tierOut.style.color = color;
+
+            const diff = price - BASE;
+            if (diff > 0) deltaOut.textContent = '+' + diff + ' markup';
+            else if (diff < 0) deltaOut.textContent = diff + ' discount';
+            else deltaOut.textContent = 'at fair value';
+            priceOut.style.color = diff > 0 ? '#e06a55' : (diff < 0 ? '#4fae7b' : '#f3e2b0');
+        }
+        slider.addEventListener('input', update);
+        update();
+    </script>
+</body>
+</html>

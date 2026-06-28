@@ -449,6 +449,26 @@
             flex: 1;
         }
 
+        .learning-card {
+            background: linear-gradient(135deg, #2a2420 0%, #3a3430 100%);
+            border: 2px solid #8b6914;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 5px;
+        }
+
+        .learning-title {
+            color: #d4af37;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 0.75rem;
+        }
+
+        .learning-text {
+            color: #b8860b;
+            line-height: 1.7;
+        }
+
         /* grid for side-by-side gif cards */
         .grid-2-col {
             display: grid;
@@ -544,6 +564,7 @@
                 <button class="tab-button" onclick="switchTab('attributes')">Direct Attributes</button>
                 <button class="tab-button" onclick="switchTab('progression')">Progression & Examples</button>
                 <button class="tab-button" onclick="switchTab('synergies')">Synergies & Builds</button>
+                <button class="tab-button" onclick="switchTab('learnings')">Learnings</button>                
             </div>
 
             <!-- TAB 1: SYSTEM OVERVIEW -->
@@ -553,6 +574,15 @@
                     <div class="content-block">
                         The Player Attribute System uses <strong>4 Direct Attributes</strong> that players invest points into. <br>
                         Each point invested creates a ripple effect, increasing multiple derived stats simultaneously. This creates an interconnected web where building one attribute naturally strengthens multiple playstyles.
+                    </div>
+
+                    <div class="subsection">
+                        <div class="subsection-title">The Goal</div>
+                        <div class="subsection-text">
+                            As a lifelong RPG player, There are various games that either make the choices too deep or too light. Having too many stat points might overwhelm players while having too few might make the choices feel meaningless. <br>
+                            Hence, The idea is to design a system that has a small number of direct attributes but a large number of derived stats. This allows players to make meaningful choices without overwhelming them with too many options. <br>
+                            This system is designed to be flexible, allowing players to experiment with different builds and playstyles while still feeling impactful.
+                        </div>
                     </div>
 
                     <div class="subsection">
@@ -1068,6 +1098,113 @@
                     </div>
                 </div>
             </div>
+            <!-- TAB 5: LEARNINGS -->
+            <div id="learnings" class="tab-content">
+                <div class="section-container">
+                    <div class="chapter-divider">⚙ DESIGN LEARNINGS ⚙</div>
+                    <div class="section-title">💡 KEY INSIGHTS FROM BUILDING THE ATTRIBUTE SYSTEM</div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Learning 1: Four Attributes Is the Sweet Spot Between Depth and Decision Paralysis</div>
+                        <div class="learning-text">
+                            Early drafts experimented with 10 stats with multiple sub-stats but players felt overwhelmed and confused about where to invest.
+                            Collapsing to BODY, HAND, MIND, and EYES gave each attribute a clear identity and an obvious playstyle. 
+                            <strong>Fewer, well-differentiated attributes make every point feel meaningful instead of incremental.</strong>
+                        </div>
+                    </div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Learning 2: Derived Stats Should Reward Investment, Not Replace It</div>
+                        <div class="learning-text">
+                            The ripple effect where one attribute feeds multiple sub-attributes makes builds feel generous, but it risked making direct choices irrelevant. 
+                            Tuning the derived values to amplify a build rather than define it kept the player's primary decision at the centre. 
+                            <strong>Synergy should deepen a choice, never substitute for it.</strong>
+                        </div>
+                    </div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Learning 3: Attributes Are Only as Interesting as the Doors They Open</div>
+                        <div class="learning-text">
+                            A stat that only changes a number on a sheet is invisible to the player. 
+                            The system became compelling once attributes gated dialogue options, traversal routes, and combat approaches in the actual quests. 
+                            <strong>Progression matters when the world visibly responds to it.</strong>
+                        </div>
+                    </div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Learning 4: Visible Math Builds Player Trust</div>
+                        <div class="learning-text">
+                            Hiding how points converted into derived stats led players to invest cautiously and second-guess themselves. 
+                            Surfacing the formula and showing the downstream effects up front encouraged confident, experimental builds. 
+                            <strong>Transparency turns a stat screen into a planning tool.</strong>
+                        </div>
+                    </div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Learning 5: Respecs Change How Players Engage With the System</div>
+                        <div class="learning-text">
+                            When points were permanent, players defaulted to safe, generalist spreads to avoid regret. 
+                            Allowing a respec freed them to commit hard to a specialised build, knowing they could course-correct. 
+                            <strong>Reversibility encourages bold choices; permanence encourages timid ones.</strong>
+                        </div>
+                    </div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Learning 6: A Progression System Is a Pacing Tool in Disguise</div>
+                        <div class="learning-text">
+                            Spacing out when attribute points become available let me control how quickly the player unlocks new options, shaping the difficulty curve indirectly. 
+                            The attribute system ended up doing as much pacing work as the quest design itself. 
+                            <strong>Where you place the rewards is where you place the rhythm.</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-container">
+                    <div class="chapter-divider">⚙ FINAL THOUGHTS ⚙</div>
+                    <div class="section-title">💡 THINGS I DID WELL</div>
+
+                    <div class="learning-card">
+                        <div class="learning-title">Simplifying the allocation</div>
+                        <div class="learning-text">
+                            By streamlining the attribute allocation process, I was able to reduce cognitive load on players and make the system more accessible without sacrificing depth.
+                        </div>
+                    </div>
+                    <div class="learning-card">
+                        <div class="learning-title">Meaningful stats</div>
+                        <div class="learning-text">
+                            By ensuring that each attribute had a clear impact on gameplay, I was able to make the system more engaging and rewarding for players. Players could see the direct impact of their choices, which made the system feel more meaningful.
+                        </div>
+                    </div>
+                    <div class="learning-card">
+                        <div class="learning-title">Feedback based Sub-Stats</div>
+                        <div class="learning-text">
+                            By providing feedback on how sub-stats were affected by attribute allocation, I was able to give players a better understanding of the system and how their choices impacted gameplay. This helped players make more informed decisions and feel more in control of their character's development.
+                        </div>
+                    </div>
+                    
+                    <div class="section-title">💡 THINGS I DO NOT LIKE</div>
+
+                    <div class="learning-card">
+                            <div class="learning-title">Change 1: More playstyle considerations</div>
+                        <div class="learning-text">
+                            I would like to have to include more random factor such as Lucky Strike along with Critical Hit, and other random factors that can affect the outcome of a battle. This would make the game more unpredictable and exciting.
+                        </div>
+                    </div>
+                    <div class="learning-card">
+                        <div class="learning-title">Change 2: Balance the Impact of Attribute Points</div>
+                        <div class="learning-text">
+                            I would like to have to balance the impact of attribute points on derived stats. For example, if a player invests heavily in one attribute, it should have a significant impact on the derived stats, but not to the point where it becomes overpowered. This would make the game more challenging and rewarding for players who invest in different attributes.
+                        </div>
+                    </div>
+                    <div class="learning-card">
+                        <div class="learning-title">Change 3: Introduce Level gating</div>
+                        <div class="learning-text">
+                            I would like to have to introduce level gating for certain attributes. For example, a player may not be able to invest in a certain attribute until they reach a certain level. This would make the game more challenging and rewarding for players who invest in different attributes.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
         </div>
     </div>
 
