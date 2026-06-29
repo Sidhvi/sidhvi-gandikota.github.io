@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Free-Flow Melee Combat - Arkham-Inspired Slot-Based Hand-to-Hand System - Standalone Mechanic Deep Dive">
+    <title>Free-Flow Melee Combat - Sidhvi's Design Journal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Detective / interrogation theme: gunmetal + crimson strike + bone white */
+            --emerald: #d9405a;        /* crimson "strike" accent (kept var name for class parity) */
+            --emerald-dim: #7d2030;    /* deep crimson */
+            --copper: #8d9099;         /* gunmetal steel */
+            --copper-dim: #565a63;     /* dim steel */
+            --coin: #e8e2d4;           /* bone white */
+            --coin-pale: #f5f1e8;      /* pale bone */
+            --ink: #aeb2b8;            /* cool grey text */
+            --bg: #0a0b0d;
+            --panel: #14161a;
+            --border: rgba(141, 144, 153, 0.45);
+            --border-green: rgba(217, 64, 90, 0.4);
+        }
+
+        * { font-family: 'Crimson Text', Georgia, serif; box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 15% 25%, rgba(217, 64, 90, 0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 75%, rgba(141, 144, 153, 0.07) 0%, transparent 55%);
+            background-attachment: fixed;
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, #0a0b0d 0%, rgba(10,11,13,0.93) 100%);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(8px);
+            padding: 0 2.5rem;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-left { display: flex; align-items: center; gap: 1rem; }
+
+        .nav-back {
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.15em;
+            color: var(--copper-dim);
+            text-decoration: none;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: color 0.2s;
+        }
+        .nav-back:hover { color: var(--coin); }
+
+        .nav-sep { width: 1px; height: 16px; background: var(--border); }
+
+        .nav-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Cinzel', serif;
+            font-size: xx-large;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: var(--coin);
+        }
+
+        /* ─── HEADER ─── */
+        .mechanic-header {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 4rem 150px 1rem;
+        }
+
+        .breadcrumb {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            color: var(--copper-dim);
+            text-transform: uppercase;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .breadcrumb a { color: var(--copper-dim); text-decoration: none; transition: color 0.2s; }
+        .breadcrumb a:hover { color: var(--coin); }
+
+        .header-plate {
+            background: linear-gradient(135deg, #14161a 0%, #1b1e23 50%, #14161a 100%);
+            border: 2px solid var(--copper-dim);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 0 30px rgba(217,64,90,0.12);
+            padding: 2.5rem 2.5rem 2rem;
+            position: relative;
+        }
+        /* corner rivets */
+        .coin-corner {
+            position: absolute;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--copper), var(--copper-dim));
+            box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+        .cc-tl { top: 12px; left: 12px; }
+        .cc-tr { top: 12px; right: 12px; }
+        .cc-bl { bottom: 12px; left: 12px; }
+        .cc-br { bottom: 12px; right: 12px; }
+
+        .badge-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+        .badge {
+            font-family: 'Cinzel', serif;
+            font-size: 0.55rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border: 1px solid;
+        }
+        .badge-standalone { color: var(--emerald); border-color: var(--border-green); }
+        .badge-system { color: var(--copper); border-color: var(--border); }
+
+        .mechanic-title {
+            font-family: 'Cinzel Decorative', 'Cinzel', serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            color: var(--coin);
+            letter-spacing: 0.04em;
+            line-height: 1.15;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 40px rgba(217,64,90,0.22);
+        }
+
+        .mechanic-lore {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: var(--coin-pale);
+            max-width: 640px;
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .meta-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #101216 0%, #1a1d22 100%);
+            border: 1px solid var(--copper-dim);
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            color: var(--coin);
+            text-transform: uppercase;
+        }
+
+        /* ── GIF CARDS (aligned to other pages) ── */
+        .gif-card {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, #101216 0%, #1a1d22 100%);
+            border: 1px solid var(--border-green);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .gif-card img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            display: block;
+            border-bottom: 1px solid var(--border-green);
+        }
+        .gif-card-body {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .gif-card-title {
+            color: var(--coin);
+            font-weight: bold;
+            font-size: 1em;
+            margin-bottom: 0.5rem;
+        }
+        .gif-card-desc {
+            color: var(--ink);
+            font-size: 0.88em;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        /* ─── TABS ─── */
+        .tabs-container { max-width: 100%; margin: 2.5rem auto 0; padding: 0 150px; }
+
+        .tab-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+        .tab-button {
+            padding: 0.65rem 1.25rem;
+            background: linear-gradient(135deg, #101216 0%, #1a1d22 100%);
+            border: 1px solid var(--copper-dim);
+            color: var(--copper);
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+        .tab-button:hover {
+            background: linear-gradient(135deg, #1a1d22 0%, #23272e 100%);
+            color: var(--coin);
+            border-color: var(--coin);
+        }
+        .tab-button.active {
+            background: linear-gradient(135deg, var(--emerald-dim) 0%, #5a1724 100%);
+            border-color: var(--emerald);
+            color: var(--coin-pale);
+            box-shadow: 0 0 20px rgba(217,64,90,0.35);
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ─── CONTENT ─── */
+        .section-container { padding-bottom: 1rem; }
+
+        .section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5em;
+            color: var(--coin);
+            border-bottom: 2px solid var(--copper-dim);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        .content-block { color: var(--ink); line-height: 1.85; margin-bottom: 1.5rem; font-size: 1.05rem; }
+
+        .subsection {
+            background: linear-gradient(135deg, #101216 0%, #1a1d22 100%);
+            border-left: 4px solid var(--emerald-dim);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            box-shadow: inset 0 0 12px rgba(217,64,90,0.06);
+        }
+        .subsection-title { color: var(--coin); font-family: 'Cinzel', serif; font-size: 1.1em; font-weight: 600; margin-bottom: 0.75rem; }
+        .subsection-text { color: var(--ink); line-height: 1.75; }
+        .subsection-text strong { color: var(--emerald); }
+
+        /* design-goal cards */
+        .goal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .goal-card {
+            background: linear-gradient(135deg, #14161a 0%, #1b1e23 100%);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        .goal-card:hover { border-color: var(--emerald); box-shadow: 0 0 20px rgba(217,64,90,0.2); transform: translateY(-3px); }
+        .goal-icon { font-size: 2em; margin-bottom: 0.5rem; }
+        .goal-name { color: var(--coin); font-family: 'Cinzel', serif; font-size: 1.05em; font-weight: 600; margin-bottom: 0.5rem; }
+        .goal-desc { color: var(--ink); line-height: 1.6; font-size: 0.95em; }
+
+        /* formula block */
+        .formula-block {
+            background: linear-gradient(135deg, #0e0f12 0%, #16181c 100%);
+            border: 1px solid var(--border-green);
+            border-radius: 4px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+        .formula-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--emerald);
+            margin-bottom: 1rem;
+        }
+        .formula {
+            font-family: 'Space Mono', 'Courier New', monospace;
+            font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+            color: var(--coin-pale);
+            line-height: 1.8;
+            letter-spacing: 0.02em;
+        }
+        .formula .var { color: var(--emerald); }
+        .formula .num { color: var(--copper); }
+        .formula-note { margin-top: 1rem; font-style: italic; font-size: 0.95rem; color: var(--ink); }
+
+        /* archetype / state table */
+        .tier-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-family: 'Crimson Text', serif; }
+        .tier-table th {
+            font-family: 'Cinzel', serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--coin);
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 2px solid var(--copper-dim);
+        }
+        .tier-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(141,144,153,0.18);
+            color: var(--ink);
+            font-size: 1rem;
+        }
+        .tier-table tr:hover td { background: rgba(217,64,90,0.05); }
+        .tier-name { font-family: 'Cinzel', serif; font-weight: 600; letter-spacing: 0.05em; }
+        .tier-pill {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            border: 1px solid;
+        }
+        .pill-hostile { color: #e06a55; border-color: rgba(224,106,85,0.5); }
+        .pill-neutral { color: var(--copper); border-color: var(--border); }
+        .pill-honored { color: var(--emerald); border-color: var(--border-green); }
+
+        /* interactive demo */
+        .curve-wrap {
+            background: linear-gradient(135deg, #0e0f12 0%, #16181c 100%);
+            border: 1px solid var(--border-green);
+            border-radius: 4px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+        }
+        .curve-title { font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--emerald); margin-bottom: 1.25rem; }
+        .slider-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .slider-label { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--coin); white-space: nowrap; }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none;
+            flex: 1; min-width: 180px; height: 4px;
+            background: linear-gradient(90deg, var(--copper-dim), var(--copper), var(--emerald));
+            border-radius: 2px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            border: 1px solid #0a0b0d; cursor: pointer; box-shadow: 0 0 8px rgba(232,226,212,0.5);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            border: 1px solid #0a0b0d; cursor: pointer;
+        }
+        .readout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; }
+        .readout {
+            text-align: center;
+            background: #101216;
+            border: 1px solid var(--copper-dim);
+            border-radius: 4px;
+            padding: 1rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .readout-label { font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--copper-dim); margin-bottom: 0.4rem; }
+        .readout-value { font-family: 'Space Mono', monospace; font-size: 1.4rem; color: var(--coin-pale); }
+        .readout-sub { font-size: 0.78rem; color: var(--ink); margin-top: 0.2rem; font-style: italic; }
+
+        /* combat ring visual */
+        .ring-demo { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+        .ring-stage { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1; margin: 0 auto; }
+        .ring-stage svg { width: 100%; height: 100%; display: block; }
+        .ring-legend { display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center; font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; }
+        .ring-legend span { display: flex; align-items: center; gap: 0.4rem; color: var(--ink); }
+        .ring-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        /* blueprint flow steps */
+        .flow-step {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            background: linear-gradient(135deg, #14161a 0%, #1b1e23 100%);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--emerald-dim);
+            border-radius: 4px;
+            padding: 1.25rem 1.5rem;
+            margin: 1rem 0;
+        }
+        .flow-num {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--coin);
+            min-width: 2rem;
+        }
+        .flow-body-title { font-family: 'Cinzel', serif; color: var(--coin); font-size: 1em; font-weight: 600; margin-bottom: 0.35rem; }
+        .flow-body-text { color: var(--ink); line-height: 1.65; font-size: 0.98rem; }
+        .flow-body-text code {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85em;
+            color: var(--emerald);
+            background: rgba(217,64,90,0.1);
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        /* media */
+        .media-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .media-grid-1 { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .media-frame {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .media-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .media-placeholder {
+            display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+            color: var(--copper-dim); text-align: center; padding: 1rem;
+        }
+        .media-placeholder-icon { font-size: 2em; opacity: 0.5; }
+        .media-placeholder-label { font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; }
+        .media-caption { font-size: 0.85rem; color: var(--ink); font-style: italic; margin-top: 0.5rem; text-align: center; }
+
+        /* video embed */
+        .video-embed {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            margin: 1.5rem 0;
+            border: 1px solid var(--copper-dim);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 0 30px rgba(217,64,90,0.1);
+            background: #0e0f12;
+        }
+        .video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+        /* pull quote */
+        .pull-quote {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1.15rem;
+            color: var(--coin-pale);
+            text-align: center;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            line-height: 1.7;
+        }
+
+        /* tags */
+        .skills-cloud { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.5rem 0; }
+        .skill-pin {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--copper-dim);
+            color: var(--copper);
+            transition: all 0.3s;
+        }
+        .skill-pin:hover { background: rgba(217,64,90,0.1); color: var(--coin); box-shadow: 0 0 10px rgba(217,64,90,0.25); }
+
+        /* critique card */
+        .critique-card {
+            background: linear-gradient(135deg, #1a1014 0%, #221016 100%);
+            border: 1px solid var(--border-green);
+            border-left: 4px solid var(--emerald);
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin: 1.25rem 0;
+        }
+        .critique-title { font-family: 'Cinzel', serif; color: var(--emerald); font-size: 1.05em; font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .critique-text { color: var(--ink); line-height: 1.7; }
+        .critique-text strong { color: var(--coin-pale); }
+
+        /* ─── FOOTER ─── */
+        footer { text-align: center; padding: 3rem 2rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+        .footer-text { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.15em; color: var(--coin); text-transform: uppercase; }
+        .footer-sub { font-size: 0.65rem; color: var(--copper-dim); margin-top: 0.5rem; letter-spacing: 0.1em; }
+
+        @media (max-width: 768px) {
+            nav { padding: 0 1.5rem; }
+            .mechanic-header, .tabs-container { padding-left: 1.5rem; padding-right: 1.5rem; }
+            .media-grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGATION -->
+    <nav>
+        <div class="nav-left">
+            <a class="nav-back" href="index.html">← Design Journal</a>
+        </div>
+        <div class="nav-title">Free-Flow Melee Combat</div>
+    </nav>
+
+    <!-- HEADER -->
+    <header class="mechanic-header">
+
+        <div class="header-plate">
+            <div class="coin-corner cc-tl"></div>
+            <div class="coin-corner cc-tr"></div>
+            <div class="coin-corner cc-bl"></div>
+            <div class="coin-corner cc-br"></div>
+
+            <div class="badge-row">
+                <span class="badge badge-standalone">Standalone Mechanic</span>
+                <span class="badge badge-system">Combat &amp; AI Design</span>
+            </div>
+
+            <h1 class="mechanic-title">Arkham-Inspired Free-Flow Melee</h1>
+
+            <p class="mechanic-lore">
+                One fighter, many attackers - yet the brawl never collapses into a mob. A ring of attack slots circles the player, enemies queue for their turn, and every incoming strike is telegraphed so it can be read, parried, and answered. The fantasy is competence under pressure.
+            </p>
+
+            <div class="meta-row">
+                <div class="meta-item">⚙ Unreal Engine 5</div>
+                <div class="meta-item">🥊 Combat Design</div>
+                <div class="meta-item">🧠 State Tree AI</div>
+                <div class="meta-item">🎯 Motion Warping</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs-container">
+        <div class="tab-buttons">
+            <button class="tab-button active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-button" onclick="switchTab('slots')">The Slot Ring</button>
+            <button class="tab-button" onclick="switchTab('archetypes')">States &amp; Flow</button>
+            <button class="tab-button" onclick="switchTab('blueprint')">Blueprint Logic</button>
+            <button class="tab-button" onclick="switchTab('design')">Design Philosophy</button>
+            <button class="tab-button" onclick="switchTab('learnings')">Learnings</button>
+        </div>
+
+        <!-- TAB 1: OVERVIEW -->
+        <div id="overview" class="tab-content active">
+            <div class="section-container">
+                <div class="section-title">🥊 What This Mechanic Does</div>
+                <div class="content-block">
+                    This is a third-person, hand-to-hand combat system built for fighting many enemies at once without the encounter dissolving into chaos. A ring of <strong style="color:var(--emerald);">attack slots</strong> is anchored to the player and updated on a timer, enemies reserve the nearest free slot to approach, and only the enemy holding an <strong>attack token</strong> may actually strike. Every attack carries a telegraph window the player can read and answer with a parry or an evade.
+                </div>
+                <div class="content-block">
+                    The result is the signature feeling of the genre: <strong style="color:var(--emerald);">outnumbered but never overwhelmed</strong>. The crowd pressures you, but the rules underneath quietly choreograph it - spacing the attackers, staggering their strikes, and rewarding clean reads with a counter.
+                </div>
+
+                <div class="video-embed">
+                    <iframe src="https://www.youtube-nocookie.com/embed/DwHphavLk8Q"
+                            title="Free-Flow Melee Combat - System Demonstration"
+                            loading="lazy"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowfullscreen></iframe>
+                </div>
+                <div class="media-caption">The system in action - circling crowd, telegraphed strikes, and parry counters.</div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Why It Lives Here, Not in a Project</div>
+                    <div class="subsection-text">
+                        This system was prototyped as a focused study of crowd-combat architecture rather than as part of a larger title. The interesting design lives in the <strong>orchestration</strong> - how the slot ring, attack token, and parry windows cooperate - so it sits here as a <strong>self-contained mechanic</strong>: a portable combat skeleton that any brawler could be built on top of.
+                    </div>
+                </div>
+
+                <div class="skills-cloud">
+                    <span class="skill-pin">Combat Design</span>
+                    <span class="skill-pin">AI / State Tree</span>
+                    <span class="skill-pin">Motion Warping</span>
+                    <span class="skill-pin">Anim Notifies</span>
+                    <span class="skill-pin">Blueprints</span>
+                </div>
+
+                <div class="section-title">🎯 The Intent Behind It</div>
+                <div class="content-block">
+                    The starting question was: <strong style="color:var(--emerald);">"How do you make a player feel skilled while surrounded?"</strong> A naive crowd just rushes the player and overwhelms them with simultaneous hits. The genre's answer - pioneered by the Arkham games - is to <em>impose order</em> on the crowd so each strike is legible, and to give the player a clean defensive verb to answer it.
+                </div>
+                <div class="content-block">
+                    The goal was to reproduce that <strong>readable pressure</strong>: enemies that circle and posture realistically, a strict turn-taking system so attacks arrive one at a time, and a tight parry-or-evade window that makes defending feel like a read rather than a reflex-mash.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">⭕</div>
+                        <div class="goal-name">Order the crowd</div>
+                        <div class="goal-desc">A player-anchored ring of attack slots spaces enemies evenly so they surround without clumping.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🎟️</div>
+                        <div class="goal-name">One strike at a time</div>
+                        <div class="goal-desc">An attack token gates who may swing, so the player is never hit by two enemies on the same frame.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">⚡</div>
+                        <div class="goal-name">Make defence a read</div>
+                        <div class="goal-desc">Telegraphed windows let the player parry or evade based on timing, not luck or button-mashing.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: THE SLOT RING -->
+        <div id="slots" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">⭕ The Attack Slot Ring</div>
+                <div class="content-block">
+                    The heart of the system is a ring of <strong>combat slots</strong> arranged in a circle around the player. Each slot is a small struct - <code style="font-family:'Space Mono',monospace;color:var(--emerald);">S_Combat_Slot</code> - holding a <strong>world location</strong>, the <strong>occupying enemy</strong> (if any), and an <strong>angle</strong> around the ring. Enemies don't walk straight at the player; they reserve a slot and move to its location, which keeps them evenly spaced.
+                </div>
+
+                <div class="formula-block">
+                    <div class="formula-label">Slot Angle (built once on startup)</div>
+                    <div class="formula">
+                        angle<span class="var">[i]</span> = <span class="var">i</span> × ( <span class="num">360</span> ÷ <span class="var">slotsNum</span> )
+                    </div>
+                    <div class="formula-note">A For Loop runs <span class="var">slotsNum</span> times, building one slot per step and adding it uniquely to the ring.</div>
+                </div>
+
+                <div class="formula-block">
+                    <div class="formula-label">Slot Position (refreshed on a timer)</div>
+                    <div class="formula">
+                        slotPos = <span class="var">playerLoc</span> + ( <span class="num">cos</span>(θ), <span class="num">sin</span>(θ), 0 ) × <span class="var">ringRadius</span>
+                    </div>
+                    <div class="formula-note">θ = angle in radians (D2R). Re-anchored every 0.2s so the ring follows the player as they move.</div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Reserve the Nearest Free Slot</div>
+                    <div class="subsection-text">
+                        When an enemy wants to engage, it asks the player's combat component for a slot. The request loops the ring, skips occupied slots, and - among the free ones - picks the slot <strong>nearest to the enemy's current position</strong> by comparing distances. That enemy is written into the slot and the slot index is returned, so attackers naturally claim the closest opening rather than crossing the arena.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">⭕ See It Move</div>
+                <div class="content-block">
+                    A simplified top-down view of the ring. Adjust the number of slots and watch the attackers redistribute evenly around the player. The highlighted slot is the one currently holding the attack token.
+                </div>
+
+                <div class="curve-wrap">
+                    <div class="curve-title">Live Slot Ring</div>
+                    <div class="ring-demo">
+                        <div class="ring-stage">
+                            <svg id="ringSvg" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg"></svg>
+                        </div>
+                        <div class="ring-legend">
+                            <span><span class="ring-dot" style="background:var(--coin);"></span> Player</span>
+                            <span><span class="ring-dot" style="background:var(--copper);"></span> Reserved slot</span>
+                            <span><span class="ring-dot" style="background:var(--emerald);"></span> Attack token</span>
+                        </div>
+                    </div>
+                    <div class="slider-row" style="flex-direction: column; align-items: stretch; margin-top:1.5rem;">
+                        <span class="slider-label">Attack Slots</span>
+                        <input type="range" id="slotSlider" min="3" max="10" value="6" step="1">
+                    </div>
+                    <div class="readout-grid">
+                        <div class="readout">
+                            <div class="readout-label">Slots</div>
+                            <div class="readout-value" id="slotsOut">6</div>
+                            <div class="readout-sub">around the player</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Spacing</div>
+                            <div class="readout-value" id="spacingOut">60°</div>
+                            <div class="readout-sub">between slots</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Attackers</div>
+                            <div class="readout-value" id="tokenOut">1</div>
+                            <div class="readout-sub">holding the token</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: STATES & FLOW -->
+        <div id="archetypes" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">🧠 The Enemy State Tree</div>
+                <div class="content-block">
+                    Each enemy runs a <strong>State Tree</strong> that walks it through the encounter loop. The states gate cleanly off the slot system and the attack token, so the AI is mostly bookkeeping around two shared resources.
+                </div>
+
+                <table class="tier-table">
+                    <thead>
+                        <tr>
+                            <th>State</th>
+                            <th>What It Does</th>
+                            <th>Exits When</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="tier-name" style="color:var(--coin);">Combat State</td>
+                            <td>Switches the upper body to a combat stance, focuses the player, requests a slot.</td>
+                            <td>Slot is granted</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--coin);">Chase</td>
+                            <td>Moves to the reserved slot's world location.</td>
+                            <td>Slot reached</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--copper);">Wait</td>
+                            <td>Idles for <strong>3.0s ±0.5</strong> for natural, staggered pacing.</td>
+                            <td>Timer elapses</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--copper);">Wait for Attack</td>
+                            <td>Polls the player's attack token each tick.</td>
+                            <td>Token is free &amp; claimed</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--emerald);">Attack</td>
+                            <td>Fires the attack event - warp toward player, play the strike montage.</td>
+                            <td>Montage done</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--copper);">Wait After Attack</td>
+                            <td>Recovery idle of <strong>2.0s</strong>.</td>
+                            <td>Timer elapses</td>
+                        </tr>
+                        <tr>
+                            <td class="tier-name" style="color:var(--coin);">Stop Attack</td>
+                            <td>Releases the token so another enemy can strike, then re-requests the nearest slot.</td>
+                            <td>Loops to Combat</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="media-frame" style="max-width: 50%; align-content: center">
+                    <img src="./projects/standalone-melee-combat/State_Tree.png" alt="StateTree diagram"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">The Attack Token</div>
+                    <div class="subsection-text">
+                        A single <strong>Getting Attacked?</strong> boolean on the player's combat component acts as a one-slot mutex. In <em>Wait for Attack</em>, each circling enemy reads it every tick; while it's <strong>true</strong>, everyone holds. The moment it frees, the next enemy to tick claims it - which enemy wins is effectively random, giving the crowd an organic, unscripted feel. <em>Stop Attack</em> sets it back to false, handing the turn to the pack.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">⚡ The Defensive Read</div>
+                <div class="content-block">
+                    On the player's side, every incoming attack opens a <strong>parry window</strong> via an anim notify on the enemy's strike montage. When the player presses the counter input, the system reads that window and branches:
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">A</div>
+                    <div>
+                        <div class="flow-body-title">Window open → Parry</div>
+                        <div class="flow-body-text">The player warps to face the attacker (<code>Find Look at Rotation</code>), plays the evade animation, then chains into a counter-punch via the <code>Evade_Punch</code> section - landing the hit in the attacker's direction.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">B</div>
+                    <div>
+                        <div class="flow-body-title">Window closed → Evade</div>
+                        <div class="flow-body-text">If the input lands outside the telegraph, the player only gets the plain evade animation - a dodge with no counter. Mistime it entirely and the hit connects.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Hitboxes Gated by Notify</div>
+                    <div class="subsection-text">
+                        Both the player's and the enemies' fists carry hitbox colliders that are <strong>disabled by default</strong>. An anim notify state enables them only during the active frames of a punch and disables them again on the way out - so damage registers on contact during the swing, not on overlap at any other time.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: BLUEPRINT LOGIC -->
+        <div id="blueprint" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">📜 Where the Logic Lives</div>
+                <div class="content-block">
+                    The shared combat state - the slot ring and the attack token - lives in <code style="font-family:'Space Mono',monospace;color:var(--emerald);">BPC_Player_Combat</code>, a component on the player. 
+                    Putting it on the player means every AI can reach it through a single reference, so there's one source of truth for the ring rather than per-enemy bookkeeping. <br>
+                    <i>Right Click on Image > Open image in New tab</i> to view them in full resolution.
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Slots around the player</div>
+                    <div class="subsection-text" style="margin-bottom:1rem;">Slots are created when the Event Play Begins and updated for every 0.2 secs</div>
+                    <div class="media-grid-2">
+                        <div>
+                            <div class="media-frame">
+                                <img src="./projects/standalone-melee-combat/Add_Slot.png" alt="Add Slot Blueprint"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            </div>
+                            <div class="media-caption">Slots are added around the player (360°) when the game begins</div>
+                        </div>
+                        <div>
+                            <div class="media-frame">
+                                <img src="./projects/standalone-melee-combat/Update_Slot.png" alt="Update Slot Blueprint"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            </div>
+                            <div class="media-caption">Slots are updated every 0.2 through Set Timer by Event node</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Add Slots - on startup</div>
+                        <div class="flow-body-text">A <code>For Loop</code> over <code>Slots Num</code> builds the ring once. Each step computes <code>angle = i × (360 / Slots Num)</code>, makes an <code>S_Combat_Slot</code>, and <code>Add Unique</code>s it to the slots array.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Update Slot Positions - every 0.2s</div>
+                        <div class="flow-body-text">A <code>Set Timer by Event</code> loops every slot and recomputes its world location around the player with <code>D2R → COS/SIN × RingRadius</code>, writing it back via <code>Set Array Elem</code>. The ring tracks the player as they move.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">Request Slot - called by the AI</div>
+                        <div class="flow-body-text">Loops the ring, skips slots with an <code>Occupying Enemy</code>, and among the free ones picks the <strong>nearest</strong> by <code>Distance (Vector)</code>. Writes the requesting enemy into that slot and returns its index. If none are free, returns <code>-1</code>.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">4</div>
+                    <div>
+                        <div class="flow-body-title">Set Combat Mode Hands - on entering combat</div>
+                        <div class="flow-body-text">EnterState casts to <code>Enemy_Human_Base</code>, calls <code>Switch Weapon → Hand</code> to swap the upper-body stance, and <code>SetFocus</code> on the AI controller toward the player.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">5</div>
+                    <div>
+                        <div class="flow-body-title">Attack - motion-warped strike</div>
+                        <div class="flow-body-text">Stops movement, marks self as the attacking actor, builds a normalised direction toward the player, then <code>Add or Update Warp Target</code> ("Attack Target") with <code>Find Look at Rotation</code> and <code>Play Montage</code> - so the lunge homes onto the player instead of whiffing into empty space.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">6</div>
+                    <div>
+                        <div class="flow-body-title">Parry-face &amp; counter</div>
+                        <div class="flow-body-text">Locks movement, enables <code>Use Controller Rotation Yaw</code>, warps to a <code>ParryFacing</code> target via <code>Find Look at Rotation</code>, plays the evade montage, and on notify branches into the <code>Evade_Punch</code> section with <code>Set Control Rotation</code> toward the enemy so the counter lands in the right direction.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Blueprint Captures</div>
+                    <div class="subsection-text" style="margin-bottom:1rem;">The graphs behind each step. Drop the captures into <code style="font-family:'Space Mono',monospace;color:var(--emerald);">./projects/standalone-melee-combat/</code> to populate these slots.</div>
+                    <div class="media-grid-2">
+                        <div>
+                            <div class="media-frame">
+                                <img src="./projects/standalone-melee-combat/RequestSlot_BP.png" alt="Request Slot Blueprint"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="media-placeholder" style="display:none;">
+                                    <div class="media-placeholder-icon">⭕</div>
+                                    <div class="media-placeholder-label">Request Slot Graph</div>
+                                </div>
+                            </div>
+                            <div class="media-caption">Request Slot: loop → skip occupied → nearest free → reserve.</div>
+                        </div>
+                        <div>
+                            <div class="media-frame">
+                                <img src="./projects/standalone-melee-combat/Attack_Warp_BP.png" alt="Attack Warp Blueprint"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="media-placeholder" style="display:none;">
+                                    <div class="media-placeholder-icon">🎯</div>
+                                    <div class="media-placeholder-label">Attack Warp Graph</div>
+                                </div>
+                            </div>
+                            <div class="media-caption">Attack: warp target → motion-warped strike montage.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Blueprint Captures</div>
+                    <div class="subsection-text" style="margin-bottom:1rem;">Blueprints for Requesting a slot and attacking the player</div>
+                    <div class="media-grid-1">
+                        <div>
+                            <div class="media-frame">
+                                <img src="./projects/standalone-melee-combat/Parry.gif" alt="Parry GIF"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="media-placeholder" style="display:none;">
+                                    <div class="media-placeholder-icon">🎯</div>
+                                    <div class="media-placeholder-label">Parry Graph</div>
+                                </div>
+                            </div>
+                            <div class="media-caption">Gameplay showing Parry → Parry → Attack</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: DESIGN PHILOSOPHY -->
+        <div id="design" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">🎯 Design Philosophy</div>
+                <div class="content-block">
+                    A few intentional choices shape how the brawl feels moment to moment.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">⭕</div>
+                        <div class="goal-name">Order Over Chaos</div>
+                        <div class="goal-desc">The slot ring is invisible to the player but does the heavy lifting - it spaces attackers so the crowd reads as threatening, not as a pile-on.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🎟️</div>
+                        <div class="goal-name">One Strike at a Time</div>
+                        <div class="goal-desc">The attack token guarantees the player is never double-hit on a frame. Pressure comes from sequence and timing, not from raw simultaneity.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">⏱️</div>
+                        <div class="goal-name">Telegraph Everything</div>
+                        <div class="goal-desc">Every strike opens a readable parry window. Defence is a skill expression - a read on the animation - rather than a panic input.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🎲</div>
+                        <div class="goal-name">Organic Randomness</div>
+                        <div class="goal-desc">A ±0.5s wait and a first-come token race mean no two fights play out identically. The choreography is rules-based but never scripted.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Reference Study</div>
+                    <div class="subsection-text">
+                        The system draws on three touchstones. <strong>Batman: Arkham</strong> for the core grammar - the slot ring, the single-attacker cadence, and the counter prompt as the defining defensive verb. <strong>Mad Max</strong> for the grounded, weighty feel of the strikes and the way a brawl reads as desperate rather than balletic. <strong>Marvel's Spider-Man</strong> for the use of <em>motion warping</em> to make attacks and counters connect cleanly across distance, so a lunge never visibly whiffs.
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Tuning Levers</div>
+                    <div class="subsection-text">
+                        The whole encounter feel can be re-tuned from a handful of fields. <strong>Slots Num</strong> and <strong>Ring Radius</strong> set how crowded and how close the fight is. The <strong>Wait</strong> timer (3.0s ±0.5) controls aggression pacing, and the <strong>parry-window</strong> notify length sets how forgiving the defence is. Widen the window for an accessible brawler; tighten it for a punishing one - all without touching the underlying logic.
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Possible Extensions</div>
+                    <div class="subsection-text">
+                        The next step is <strong>unparriable attacks</strong> - strikes that open no parry window and instead must be evaded, forcing the player to read <em>which</em> defensive verb to use, not just <em>when</em>. From there: enemy archetypes that ignore the token rules (a grabber, a shielded enemy), and combo strings to break the move-variety ceiling.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 6: LEARNINGS -->
+        <div id="learnings" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">📚 What I Learned</div>
+                <div class="content-block">
+                    Building this surfaced lessons worth keeping for the next combat system.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">⭕</div>
+                        <div class="goal-name">Nearest-slot routing</div>
+                        <div class="goal-desc">Having enemies reserve the closest free slot - rather than a fixed assignment - made the crowd movement read as natural and intelligent with very little code.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">⏱️</div>
+                        <div class="goal-name">Reactions &amp; windows</div>
+                        <div class="goal-desc">Tying attacks to telegraphed notify windows is what turns a brawl into a conversation. The window is the whole game - get its length right and the fight feels fair.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🎯</div>
+                        <div class="goal-name">Warp = clean contact</div>
+                        <div class="goal-desc">Motion warping toward the target removed almost all the "whiffed into air" jank for free - a small node with a huge payoff in how grounded hits feel.</div>
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">🚫 Things I Do Not Like</div>
+                <div class="content-block">
+                    Honest critiques - the parts I'd rebuild given another pass.
+                </div>
+
+                <div class="critique-card">
+                    <div class="critique-title">⚠ Move variety is thin</div>
+                    <div class="critique-text">
+                        The biggest limitation is <strong>animation count</strong>. With a small library, both the player and enemies recycle the same few strikes, so extended fights start to feel repetitive. <strong>Combos</strong> - chained strings that branch on continued input - would add the rhythm and variety the system is currently missing, and the architecture already supports them; it's the animation set that's the bottleneck.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">🧭 Next Steps</div>
+                <div class="content-block">
+                    Where this goes from here.
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Unparriable attacks</div>
+                        <div class="flow-body-text">Add strikes that open <strong>no parry window</strong> and must be evaded instead. This forces the player to read which defensive verb to use - parry vs. evade - turning defence from a timing check into a genuine decision.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Combo strings</div>
+                        <div class="flow-body-text">Expand the animation set and add input-branching combos for both attacker and player, breaking the move-variety ceiling that limits longer fights today.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-text">✦ Sidhvi's Design Journal ✦</div>
+        <div class="footer-sub">Standalone Mechanic - Arkham-Inspired Free-Flow Melee Combat</div>
+    </footer>
+
+    <script>
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            document.querySelector('.tabs-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ── Live slot ring demo ──
+        const slotSlider = document.getElementById('slotSlider');
+        const slotsOut = document.getElementById('slotsOut');
+        const spacingOut = document.getElementById('spacingOut');
+        const tokenOut = document.getElementById('tokenOut');
+        const svg = document.getElementById('ringSvg');
+
+        const CX = 180, CY = 180, R = 120;
+        const NS = 'http://www.w3.org/2000/svg';
+
+        function el(name, attrs) {
+            const e = document.createElementNS(NS, name);
+            for (const k in attrs) e.setAttribute(k, attrs[k]);
+            return e;
+        }
+
+        function drawRing() {
+            const n = parseInt(slotSlider.value, 10);
+            slotsOut.textContent = n;
+            spacingOut.textContent = Math.round(360 / n) + '°';
+            tokenOut.textContent = 1;
+
+            while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+            // ring guide
+            svg.appendChild(el('circle', { cx: CX, cy: CY, r: R, fill: 'none',
+                stroke: 'rgba(141,144,153,0.25)', 'stroke-width': 1, 'stroke-dasharray': '4 5' }));
+
+            // pick a random token holder for flavour
+            const tokenIdx = Math.floor(Math.random() * n);
+
+            for (let i = 0; i < n; i++) {
+                const ang = i * (2 * Math.PI / n) - Math.PI / 2;
+                const x = CX + Math.cos(ang) * R;
+                const y = CY + Math.sin(ang) * R;
+                // spoke
+                svg.appendChild(el('line', { x1: CX, y1: CY, x2: x, y2: y,
+                    stroke: 'rgba(141,144,153,0.15)', 'stroke-width': 1 }));
+                const isToken = i === tokenIdx;
+                svg.appendChild(el('circle', { cx: x, cy: y, r: isToken ? 11 : 9,
+                    fill: isToken ? 'var(--emerald)' : 'var(--copper)',
+                    stroke: '#0a0b0d', 'stroke-width': 2,
+                    style: isToken ? 'filter: drop-shadow(0 0 6px rgba(217,64,90,0.8));' : '' }));
+            }
+
+            // player at centre
+            svg.appendChild(el('circle', { cx: CX, cy: CY, r: 13, fill: 'var(--coin)',
+                stroke: '#0a0b0d', 'stroke-width': 2 }));
+        }
+
+        slotSlider.addEventListener('input', drawRing);
+        drawRing();
+    </script>
+</body>
+</html>
