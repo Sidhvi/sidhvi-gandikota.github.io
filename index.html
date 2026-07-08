@@ -30,6 +30,158 @@
             min-height: 100vh;
         }
 
+        /* ─── CREDITS LIST ─── */
+        .credits-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.75rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .credit-card {
+            background: linear-gradient(160deg, #f5ead0 0%, #e8d5a8 40%, #dcc88a 100%);
+            border: 1px solid rgba(180, 140, 60, 0.6);
+            padding: 1.5rem 1.75rem;
+            position: relative;
+            box-shadow: 3px 6px 20px rgba(0,0,0,0.7), 1px 2px 4px rgba(0,0,0,0.4);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+
+        .credit-card:nth-child(odd)  { transform: rotate(-0.5deg); }
+        .credit-card:nth-child(even) { transform: rotate(0.4deg); }
+
+        .credit-card:hover {
+            transform: rotate(0deg) translateY(-4px);
+            box-shadow: 4px 12px 32px rgba(0,0,0,0.8), 0 0 20px rgba(212,175,55,0.15);
+        }
+
+        .credit-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                    180deg,
+                    transparent,
+                    transparent 22px,
+                    rgba(160, 120, 40, 0.08) 22px,
+                    rgba(160, 120, 40, 0.08) 23px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .credit-tack {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, #c0392b, #7b1a10);
+            border: 1px solid rgba(0,0,0,0.5);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.6), 0 0 8px rgba(192,57,43,0.3);
+        }
+
+        .credit-media {
+            aspect-ratio: 16/9;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(139,105,20,0.4);
+            margin-bottom: 1.1rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        .credit-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        /* shown only if the image is missing / not yet added */
+        .credit-media-label {
+            position: absolute;
+            font-family: 'Cinzel', serif;
+            font-size: 0.55rem;
+            letter-spacing: 0.15em;
+            color: rgba(226,232,240,0.45);
+            text-transform: uppercase;
+            text-align: center;
+            padding: 0 1rem;
+            z-index: 0;
+        }
+
+        .credit-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            position: relative;
+            z-index: 1;
+            flex-wrap: wrap;
+        }
+
+        .credit-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #3a2808;
+            line-height: 1.2;
+        }
+
+        .credit-year {
+            font-family: 'Cinzel', serif;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            color: #8b6030;
+            text-transform: uppercase;
+        }
+
+        .credit-studio {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1rem;
+            color: #5a4020;
+            margin-top: 0.25rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .credit-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.9rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .credit-tag {
+            font-family: 'Cinzel', serif;
+            font-size: 0.55rem;
+            letter-spacing: 0.1em;
+            color: #6a4818;
+            border: 1px solid rgba(120, 80, 20, 0.35);
+            padding: 3px 10px;
+            text-transform: uppercase;
+            background: rgba(120, 80, 20, 0.08);
+        }
+
+        .credit-role {
+            background: rgba(109, 40, 217, 0.12);
+            border-color: rgba(109, 40, 217, 0.4);
+            color: #5a2da8;
+        }
+
         /* ─── NAV ─── */
         nav {
             position: sticky;
@@ -550,7 +702,7 @@
         <div class="nav-title">Sidhvi's Design Journal</div>
         <div class="nav-links">
             <a href="#board">Projects</a>
-            <a href="Industry_Credits.html">Credits</a>
+            <a href="#credits">Credits</a>
             <a href="Sid_CV_Website.pdf" target="_blank" download>CV</a>
             <a href="#contact">Contact</a>
         </div>
@@ -560,6 +712,258 @@
     <section class="hero">
         <h1 class="hero-title">Sidhvi Gandikota</h1>
         <p class="hero-sub">Game Designer - Systems, Narrative & AI Design</p>
+    </section>
+
+    <!-- NOTICE BOARD -->
+    <section class="board-section" id="credits">
+        <p class="board-label">⚔ QA - CREDITS LEDGER ⚔</p>
+        <div class="board">
+            <div class="screw screw-tl"></div>
+            <div class="screw screw-tr"></div>
+            <div class="screw screw-bl"></div>
+            <div class="screw screw-br"></div>
+
+            <div class="credits-list">
+
+                <!-- CREDIT ENTRY — duplicate this block per title -->
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/sniper-elite-resistance.webp" alt="Sniper Elite: Resistance" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Sniper Elite: Resistance</div>
+                        <div class="credit-year">2025</div>
+                    </div>
+                    <div class="credit-studio">Rebellion Developments</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">Junior QA Analyst</span>
+                        <span class="credit-tag">PlayStation 4</span>
+                        <span class="credit-tag">PlayStation 5</span>
+                        <span class="credit-tag">Xbox One</span>
+                        <span class="credit-tag">Xbox Series X|S</span>
+                        <span class="credit-tag">PC</span>
+                    </div>
+                    <div class="card-desc"> 
+                        - Level Design feedback <br>
+                        - Maintaining Confluence with new changes <br>
+                        - AI feedback <br>
+                        - Mission flow testing <br>
+                        - Compliance and Release checks <br>
+                    </div>
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/atomfall.webp" alt="Atomfall" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Atomfall</div>
+                        <div class="credit-year">2025</div>
+                    </div>
+                    <div class="credit-studio">Rebellion Developments</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">Junior QA Analyst</span>
+                        <span class="credit-tag">PlayStation 4</span>
+                        <span class="credit-tag">PlayStation 5</span>
+                        <span class="credit-tag">Xbox One</span>
+                        <span class="credit-tag">Xbox Series X|S</span>
+                        <span class="credit-tag">PC</span>
+                    </div>
+                    <div class="card-desc">
+                        - Expansion feedback <br>
+                        - Game flow testing (Multiple endings)<br>
+                    </div>
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/zombie-army-vr.webp" alt="Zombie Army VR" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Zombie Army VR</div>
+                        <div class="credit-year">2025</div>
+                    </div>
+                    <div class="credit-studio">Rebellion Developments</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">Junior QA Analyst</span>
+                        <span class="credit-tag">Meta Quest 2 / 3</span>
+                        <span class="credit-tag">PSVR 2</span>
+                    </div>
+                    <div class="card-desc">
+                        - Levels flow testing <br>
+                        - VR Specific mechanics testing <br>
+                        - Single player / Co-Op mission flow testing <br>
+                    </div>
+                    
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/speedball.jpg" alt="Speedball" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Speedball</div>
+                        <div class="credit-year">2026</div>
+                    </div>
+                    <div class="credit-studio">Rebellion Developments</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">QA Analyst</span>
+                        <span class="credit-tag">PlayStation 5</span>
+                        <span class="credit-tag">Xbox Series X|S</span>
+                        <span class="credit-tag">PC</span>
+                    </div>
+                    <div class="card-desc">
+                        - PvP checks <br>
+                        - AI and Gameplay feedback <br>
+                        - Campaign (Single Player) testing <br>
+                    </div>
+                    
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ADDITIONAL CONTRIBUTIONS -->
+    <section class="board-section" id="other-credits">
+        <p class="board-label">⚔ ADDITIONAL CONTRIBUTIONS ⚔</p>
+        <div class="board">
+            <div class="screw screw-tl"></div>
+            <div class="screw screw-tr"></div>
+            <div class="screw screw-bl"></div>
+            <div class="screw screw-br"></div>
+
+            <div class="credits-list">
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/mario-rabbids-sparks.jpg" alt="Mario + Rabbids: Sparks of Hope" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Mario + Rabbids: Sparks of Hope</div>
+                        <div class="credit-year">2022</div>
+                    </div>
+                    <div class="credit-studio">Ubisoft Pune — Junior QA Tester</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">QA</span>
+                        <span class="credit-tag">Pre-Alpha</span>
+                        <span class="credit-tag">Uncredited</span>
+                    </div>
+                    <div class="card-desc">
+                        - Whitebox testing <br>
+                        - Level Design, Gameplay feedback <br>
+                        - Testplans authoring and implementation <br>
+                        - Onboarding new testers onto the project <br>
+                    </div>
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/tropico-vr.jpg" alt="Tropico VR" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Tropico VR</div>
+                        <div class="credit-year">2024</div>
+                    </div>
+                    <div class="credit-studio">Feral Interactive — Graduate QA Tester</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">QA</span>
+                        <span class="credit-tag">Meta Quest 2</span>
+                        <span class="credit-tag">Uncredited</span>
+                    </div>
+                    <div class="card-desc">
+                        - VR Mechanics checks <br>
+                        - UI Checks and feedback <br>
+                        - Mission flow testing <br>
+                    </div>
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/hitman-blood-money.jpg" alt="Hitman: Blood Money" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Hitman: Blood Money (Reprisal)</div>
+                        <div class="credit-year">2023</div>
+                    </div>
+                    <div class="credit-studio">Feral Interactive — Graduate QA Tester</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">QA</span>
+                        <span class="credit-tag">iOS</span>
+                        <span class="credit-tag">Android</span>
+                        <span class="credit-tag">Uncredited</span>
+                    </div>
+                    <div class="card-desc">
+                        - Porting checks on multiple mobile devices <br>
+                        - UI Tests and feedback <br>
+                        - Mission flow testing <br>
+                        - Graphic options feedback <br>
+                    </div>
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/sniper-elite-5-mobile.jpg" alt="Sniper Elite 5 (Mobile)" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Sniper Elite 5 (Mobile)</div>
+                        <div class="credit-year">TBA</div>
+                    </div>
+                    <div class="credit-studio">Rebellion Developments</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">QA Analyst</span>
+                        <span class="credit-tag">iOS</span>
+                        <span class="credit-tag">Unreleased</span>
+                    </div>
+                    <div class="card-desc">
+                        - UI and controls feedback and testing <br>
+                        - Point of Contact for new project members of QA <br>
+                        - Porting features feedback <br>
+                        - Creating/Updating and implementing testplans <br>
+                    </div>
+                </div>
+
+                <div class="credit-card">
+                    <div class="credit-tack"></div>
+                    <div class="credit-media">
+                        <img src="./credits/project-archipelago.jpg" alt="Project Archipelago" loading="lazy"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <div class="credit-head">
+                        <div class="credit-title">Project Archipelago</div>
+                        <div class="credit-year">N/A</div>
+                    </div>
+                    <div class="credit-studio">Rebellion Developments</div>
+                    <div class="credit-meta">
+                        <span class="credit-tag credit-role">Junior QA Analyst</span>
+                        <span class="credit-tag">Unreleased</span>
+                    </div>
+                    <div class="card-desc">
+                        - Multiplayer specific testing <br>
+                        - Organising multiple playtest sessions <br>
+                        - AI and Gameplay mechanics feedback <br>
+                        - Creating and implementing testplans <br>
+                    </div>
+                </div>
+            </div>
+        </div>
     </section>
 
     <!-- NOTICE BOARD -->
