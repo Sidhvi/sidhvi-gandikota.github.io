@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Drop-In Co-Op Session - Listen-Server Multiplayer, Replicated Tomb Objectives &amp; GAS Combat - Standalone Project">
+    <title>Drop-In Co-Op Session - Sidhvi's Design Journal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Necropolis theme: ember orange + ash steel + bone white */
+            --emerald: #e08a3c;        /* ember accent (var name kept for class parity) */
+            --emerald-dim: #8a4a18;    /* deep ember */
+            --copper: #8f9298;         /* ash steel */
+            --copper-dim: #5a5d64;     /* dim steel */
+            --coin: #e9e3d6;           /* bone white */
+            --coin-pale: #f6f2e9;      /* pale bone */
+            --ink: #b0b3b8;            /* cool grey text */
+            --bg: #0a0a0c;
+            --panel: #14151a;
+            --border: rgba(143, 146, 152, 0.45);
+            --border-green: rgba(224, 138, 60, 0.4);
+        }
+
+        * { font-family: 'Crimson Text', Georgia, serif; box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 15% 25%, rgba(224, 138, 60, 0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 75%, rgba(143, 146, 152, 0.07) 0%, transparent 55%);
+            background-attachment: fixed;
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, #0a0a0c 0%, rgba(10,10,12,0.93) 100%);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(8px);
+            padding: 0 2.5rem;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .nav-left { display: flex; align-items: center; gap: 1rem; }
+        .nav-back {
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.15em;
+            color: var(--copper-dim);
+            text-decoration: none;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: color 0.2s;
+        }
+        .nav-back:hover { color: var(--coin); }
+        .nav-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Cinzel', serif;
+            font-size: xx-large;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: var(--coin);
+        }
+
+        /* ─── HEADER ─── */
+        .mechanic-header { max-width: 100%; margin: 0 auto; padding: 4rem 150px 1rem; }
+
+        .header-plate {
+            background: linear-gradient(135deg, #14151a 0%, #1c1d23 50%, #14151a 100%);
+            border: 2px solid var(--copper-dim);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 0 30px rgba(224,138,60,0.12);
+            padding: 2.5rem 2.5rem 2rem;
+            position: relative;
+        }
+        .coin-corner {
+            position: absolute;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--copper), var(--copper-dim));
+            box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+        .cc-tl { top: 12px; left: 12px; }
+        .cc-tr { top: 12px; right: 12px; }
+        .cc-bl { bottom: 12px; left: 12px; }
+        .cc-br { bottom: 12px; right: 12px; }
+
+        .badge-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+        .badge {
+            font-family: 'Cinzel', serif;
+            font-size: 0.55rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border: 1px solid;
+        }
+        .badge-standalone { color: var(--emerald); border-color: var(--border-green); }
+        .badge-system { color: var(--copper); border-color: var(--border); }
+
+        .mechanic-title {
+            font-family: 'Cinzel Decorative', 'Cinzel', serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            color: var(--coin);
+            letter-spacing: 0.04em;
+            line-height: 1.15;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 40px rgba(224,138,60,0.22);
+        }
+        .mechanic-lore {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: var(--coin-pale);
+            max-width: 100%;
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .meta-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #101116 0%, #1a1b21 100%);
+            border: 1px solid var(--copper-dim);
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            color: var(--coin);
+            text-transform: uppercase;
+        }
+
+        /* ─── TABS ─── */
+        .tabs-container { max-width: 100%; margin: 2.5rem auto 0; padding: 0 150px; }
+        .tab-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+        .tab-button {
+            padding: 0.65rem 1.25rem;
+            background: linear-gradient(135deg, #101116 0%, #1a1b21 100%);
+            border: 1px solid var(--copper-dim);
+            color: var(--copper);
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+        .tab-button:hover {
+            background: linear-gradient(135deg, #1a1b21 0%, #23252c 100%);
+            color: var(--coin);
+            border-color: var(--coin);
+        }
+        .tab-button.active {
+            background: linear-gradient(135deg, var(--emerald-dim) 0%, #5f3110 100%);
+            border-color: var(--emerald);
+            color: var(--coin-pale);
+            box-shadow: 0 0 20px rgba(224,138,60,0.35);
+        }
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ─── CONTENT ─── */
+        .section-container { padding-bottom: 1rem; }
+        .section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5em;
+            color: var(--coin);
+            border-bottom: 2px solid var(--copper-dim);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.05em;
+        }
+        .content-block { color: var(--ink); line-height: 1.85; margin-bottom: 1.5rem; font-size: 1.05rem; }
+        .content-block code, .subsection-text code {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85em;
+            color: var(--emerald);
+            background: rgba(224,138,60,0.1);
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        .subsection {
+            background: linear-gradient(135deg, #101116 0%, #1a1b21 100%);
+            border-left: 4px solid var(--emerald-dim);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            box-shadow: inset 0 0 12px rgba(224,138,60,0.06);
+        }
+        .subsection-title { color: var(--coin); font-family: 'Cinzel', serif; font-size: 1.1em; font-weight: 600; margin-bottom: 0.75rem; }
+        .subsection-text { color: var(--ink); line-height: 1.75; }
+        .subsection-text strong { color: var(--emerald); }
+
+        .goal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .goal-card {
+            background: linear-gradient(135deg, #14151a 0%, #1c1d23 100%);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        .goal-card:hover { border-color: var(--emerald); box-shadow: 0 0 20px rgba(224,138,60,0.2); transform: translateY(-3px); }
+        .goal-icon { font-size: 2em; margin-bottom: 0.5rem; }
+        .goal-name { color: var(--coin); font-family: 'Cinzel', serif; font-size: 1.05em; font-weight: 600; margin-bottom: 0.5rem; }
+        .goal-desc { color: var(--ink); line-height: 1.6; font-size: 0.95em; }
+
+        .formula-block {
+            background: linear-gradient(135deg, #0e0e12 0%, #16171c 100%);
+            border: 1px solid var(--border-green);
+            border-radius: 4px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+        .formula-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--emerald);
+            margin-bottom: 1rem;
+        }
+        .formula {
+            font-family: 'Space Mono', 'Courier New', monospace;
+            font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+            color: var(--coin-pale);
+            line-height: 1.8;
+            letter-spacing: 0.02em;
+        }
+        .formula .var { color: var(--emerald); }
+        .formula .num { color: var(--copper); }
+        .formula-note { margin-top: 1rem; font-style: italic; font-size: 0.95rem; color: var(--ink); }
+
+        .tier-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-family: 'Crimson Text', serif; }
+        .tier-table th {
+            font-family: 'Cinzel', serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--coin);
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 2px solid var(--copper-dim);
+        }
+        .tier-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(143,146,152,0.18);
+            color: var(--ink);
+            font-size: 1rem;
+        }
+        .tier-table tr:hover td { background: rgba(224,138,60,0.05); }
+        .tier-name { font-family: 'Cinzel', serif; font-weight: 600; letter-spacing: 0.05em; color: var(--coin); }
+        .tier-pill {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            border: 1px solid;
+        }
+        .pill-server { color: var(--emerald); border-color: var(--border-green); }
+        .pill-client { color: #6fa8c9; border-color: rgba(111,168,201,0.5); }
+        .pill-both   { color: var(--copper); border-color: var(--border); }
+
+        /* Uniform gif-card */
+        .gif-card {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;            /* replaces isolation: isolate */
+        }
+        .gif-card:hover {
+            transform: scale(1.25);
+            z-index: 9999;
+
+            border-color: #d4af37;
+            box-shadow: 0 20px 50px rgba(139, 105, 20, 0.5);
+        }
+        .gif-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            border-bottom: 2px solid #8b6914;
+        }
+        .gif-card-body {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .gif-card-title {
+            color: #d4af37;
+            font-weight: bold;
+            font-size: 1em;
+            margin-bottom: 0.5rem;
+        }
+        .gif-card-desc {
+            color: #b8860b;
+            font-size: 0.88em;
+            line-height: 1.6;
+            flex: 1;
+        }
+        /* Non-interactable gif-card */
+        .gif-non-card {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, #2a2420 0%, #3a3430 100%);
+            border: 2px solid #8b6914;
+            transition: all 0.3s ease;
+            transform-origin: center;
+            margin: 0 auto;
+            position: relative;
+            overflow: visible;
+            isolation: isolate;
+        }
+        .gif-non-card img {
+            width: 100%;
+            height: 100%;
+            transform-origin: center;
+            object-fit: contain;
+            display: block;
+            border-bottom: 2px solid #8b6914;
+        }
+
+        /* interactive demo */
+        .curve-wrap {
+            background: linear-gradient(135deg, #0e0e12 0%, #16171c 100%);
+            border: 1px solid var(--border-green);
+            border-radius: 4px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+        }
+        .curve-title { font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--emerald); margin-bottom: 1.25rem; }
+        .slider-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+        .slider-label { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--coin); white-space: nowrap; min-width: 150px; }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none;
+            flex: 1; min-width: 180px; height: 4px;
+            background: linear-gradient(90deg, var(--copper-dim), var(--copper), var(--emerald));
+            border-radius: 2px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            border: 1px solid #0a0a0c; cursor: pointer; box-shadow: 0 0 8px rgba(233,227,214,0.5);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px; height: 18px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--coin), var(--copper-dim));
+            border: 1px solid #0a0a0c; cursor: pointer;
+        }
+        .readout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; }
+        .readout {
+            text-align: center;
+            background: #101116;
+            border: 1px solid var(--copper-dim);
+            border-radius: 4px;
+            padding: 1rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .readout-label { font-family: 'Cinzel', serif; font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--copper-dim); margin-bottom: 0.4rem; }
+        .readout-value { font-family: 'Space Mono', monospace; font-size: 1.4rem; color: var(--coin-pale); }
+        .readout-sub { font-size: 0.78rem; color: var(--ink); margin-top: 0.2rem; font-style: italic; }
+
+        /* flow steps */
+        .flow-step {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            background: linear-gradient(135deg, #14151a 0%, #1c1d23 100%);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--emerald-dim);
+            border-radius: 4px;
+            padding: 1.25rem 1.5rem;
+            margin: 1rem 0;
+        }
+        .flow-num { font-family: 'Cinzel', serif; font-size: 1.1rem; font-weight: 700; color: var(--coin); min-width: 2rem; }
+        .flow-body-title { font-family: 'Cinzel', serif; color: var(--coin); font-size: 1em; font-weight: 600; margin-bottom: 0.35rem; }
+        .flow-body-text { color: var(--ink); line-height: 1.65; font-size: 0.98rem; }
+        .flow-body-text code {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85em;
+            color: var(--emerald);
+            background: rgba(224,138,60,0.1);
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        /* media */
+        .media-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .media-grid-1 { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
+        .media-frame {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            min-width: 0;
+            aspect-ratio: 16/9;
+            box-sizing: border-box;
+        }
+        .media-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .media-placeholder {
+            display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+            color: var(--copper-dim); text-align: center; padding: 1rem;
+        }
+        .media-placeholder-icon { font-size: 2em; opacity: 0.5; }
+        .media-placeholder-label { font-family: 'Cinzel', serif; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; }
+        .media-caption { font-size: 0.85rem; color: var(--ink); font-style: italic; margin-top: 0.5rem; text-align: center; }
+
+        /* video embed */
+        .video-embed {
+            position: relative;
+            align-self: center;
+            width: 50%;
+            aspect-ratio: 16/9;
+            margin: 1.5rem auto;
+            border: 1px solid var(--copper-dim);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 0 30px rgba(224,138,60,0.1);
+            background: #0e0e12;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+        /* pull quote */
+        .pull-quote {
+            font-family: 'IM Fell English', serif;
+            font-style: italic;
+            font-size: 1.15rem;
+            color: var(--coin-pale);
+            text-align: center;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            line-height: 1.7;
+        }
+
+        /* tags */
+        .skills-cloud { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.5rem 0; }
+        .skill-pin {
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--copper-dim);
+            color: var(--copper);
+            transition: all 0.3s;
+        }
+        .skill-pin:hover { background: rgba(224,138,60,0.1); color: var(--coin); box-shadow: 0 0 10px rgba(224,138,60,0.25); }
+
+        /* critique card */
+        .critique-card {
+            background: linear-gradient(135deg, #1a1410 0%, #221810 100%);
+            border: 1px solid var(--border-green);
+            border-left: 4px solid var(--emerald);
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin: 1.25rem 0;
+        }
+        .critique-title { font-family: 'Cinzel', serif; color: var(--emerald); font-size: 1.05em; font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .critique-text { color: var(--ink); line-height: 1.7; }
+        .critique-text strong { color: var(--coin-pale); }
+
+        /* ─── FOOTER ─── */
+        footer { text-align: center; padding: 3rem 2rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+        .footer-text { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.15em; color: var(--coin); text-transform: uppercase; }
+        .footer-sub { font-size: 0.65rem; color: var(--copper-dim); margin-top: 0.5rem; letter-spacing: 0.1em; }
+
+        @media (max-width: 768px) {
+            nav { padding: 0 1.5rem; }
+            .nav-title { font-size: 1rem; }
+            .mechanic-header, .tabs-container { padding-left: 1.5rem; padding-right: 1.5rem; }
+            .media-grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGATION -->
+    <nav>
+        <div class="nav-left">
+            <a class="nav-back" href="index.html">← Design Journal</a>
+        </div>
+        <div class="nav-title">Drop-In Co-Op</div>
+    </nav>
+
+    <!-- HEADER -->
+    <header class="mechanic-header">
+        <div class="header-plate">
+            <div class="coin-corner cc-tl"></div>
+            <div class="coin-corner cc-tr"></div>
+            <div class="coin-corner cc-bl"></div>
+            <div class="coin-corner cc-br"></div>
+
+            <div class="badge-row">
+                <span class="badge badge-standalone">Standalone Project</span>
+                <span class="badge badge-system">Multiplayer &amp; Systems Design</span>
+            </div>
+
+            <h1 class="mechanic-title">Co-Op Objectives</h1>
+
+            <p class="mechanic-lore">
+                This project demonstrates a listen-server co-op prototype. 
+                One player hosts, others browse a server list and drop in. 
+                Tombs across the map wake when you step inside their radius and begin spitting out enemies on a loop - and they never stop until someone lands a grenade in the mouth of the crypt. Nobody owns the objective. Whoever throws it, everybody's counter moves.
+            </p>
+
+            <div class="meta-row">
+                <div class="meta-item">⚙ Unreal Engine 5</div>
+                <div class="meta-item">🌐 Listen Server</div>
+                <div class="meta-item">🎯 Objective Design</div>
+                <div class="meta-item">⚔ Gameplay Ability System</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs-container">
+        <div class="tab-buttons">
+            <button class="tab-button active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-button" onclick="switchTab('session')">Session Flow</button>
+            <button class="tab-button" onclick="switchTab('tombs')">Tomb Objectives</button>
+            <button class="tab-button" onclick="switchTab('enemies')">Enemies &amp; GAS</button>
+            <button class="tab-button" onclick="switchTab('replication')">Replication</button>
+            <button class="tab-button" onclick="switchTab('design')">Design Philosophy</button>
+            <button class="tab-button" onclick="switchTab('learnings')">Learnings</button>
+        </div>
+
+        <!-- TAB 1: OVERVIEW -->
+        <div id="overview" class="tab-content active">
+            <div class="section-container">
+                <div class="section-title">🌐 What This Project Is</div>
+                <div class="content-block">
+                    A playable <strong style="color:var(--emerald);">drop-in 4 player co-op session</strong> prototype built end to end: main menu, session hosting, a browsable server list, and a shared objective loop that any player in the session can advance. 
+                    It runs on a <strong>listen server</strong> - the host is also a player - so every system had to be written twice-minded: once for the authority that owns the truth, and once for the client that only ever sees a copy of it.
+                </div>
+
+                <div class="video-embed">
+                    <iframe src="https://www.youtube-nocookie.com/embed/GsCnRDY_EiA"
+                            title="Co-Op Session - Objectives and Enemy Demonstration"
+                            loading="lazy"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowfullscreen></iframe>
+                </div>
+                <div class="media-caption">Host and client clearing a tomb together - activation, spawn loop, grenade, shared counter.</div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Why Build This</div>
+                    <div class="subsection-text">
+                        Almost everything else in this journal is <strong>single-player systems work</strong>. 
+                        I've build this project to close that gap deliberately. 
+                        Multiplayer forces a different discipline: you cannot cheat with local state, you cannot assume the thing you're looking at is the thing that's actually true, and every design decision have multiple questions that needs to be answered. Who decides the tomb is dead? Who decides the enemy took damage? The answers shape the design, not just the code.
+                    </div>
+                </div>
+
+                <div class="skills-cloud">
+                    <span class="skill-pin">Multiplayer Design</span>
+                    <span class="skill-pin">Replication</span>
+                    <span class="skill-pin">Session Management</span>
+                    <span class="skill-pin">Objective Design</span>
+                    <span class="skill-pin">Gameplay Ability System</span>
+                    <span class="skill-pin">Blueprints</span>
+                </div>
+
+                <div class="section-title">🎯 The Three Design Goals</div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">🚪</div>
+                        <div class="goal-name">Frictionless entry</div>
+                        <div class="goal-desc">Menu → server list → in the fight. No lobby, no ready-up, no negotiation. A player who joins late is immediately useful, because the tombs are still spawning.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🤝</div>
+                        <div class="goal-name">Shared credit, not split credit</div>
+                        <div class="goal-desc">One counter for the whole session. Whoever throws the grenade, everybody's objective advances. Nobody is farming their own progress bar.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">⏳</div>
+                        <div class="goal-name">Pressure that doesn't wait</div>
+                        <div class="goal-desc">A woken tomb spawns forever. The enemy stream is the timer. You can't grind the encounter down - you have to solve it at the source.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: SESSION FLOW -->
+        <div id="session" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">🚪 Menu to Firefight</div>
+                <div class="content-block">
+                    The session layer is the least glamorous part of the project and the part that took the longest to get right. It's the difference between "a multiplayer level" and "a game two people can actually play together."
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Main Menu</div>
+                        <div class="flow-body-text">Two doors: <strong>Host</strong> or <strong>Find Session</strong>. Hosting creates a session and server-travels the host into the map. There is no lobby stage - the host is playing within a few seconds of clicking.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Server List</div>
+                        <div class="flow-body-text">A search populates a scrollable list of open sessions, each row showing the host name and current player count. Selecting a row joins that session directly. The list is a UMG widget bound to the search results delegate, so it fills in as results arrive rather than blocking on a full search.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">Client Travel &amp; Drop-In</div>
+                        <div class="flow-body-text">The joining client travels into the host's live map. Crucially, the world is <em>already running</em> - tombs may already be awake, enemies may already be mid-fight, and the objective counter may already be partially filled. The new arrival inherits the session's current state via replication rather than starting a fresh one.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">4</div>
+                    <div>
+                        <div class="flow-body-title">Shared Objective HUD</div>
+                        <div class="flow-body-text">Every player sees the same tombs-remaining counter, sourced from the same replicated value. There is no per-player scoreboard, because there is no per-player objective.</div>
+                    </div>
+                </div>
+
+                <div class="media-grid-2">
+                    <div>
+                        <div class="media-frame">
+                            <img src="./projects/standalone-coop/Host.png" alt="Host">
+                        </div>
+                        <div class="media-caption">Host / Find Session.</div>
+                    </div> 
+                    <div>
+                        <div class="media-frame">
+                            <img src="./projects/standalone-coop/Client.png" alt="Client">
+                        </div>
+                        <div class="media-caption">Open sessions with host name and player count.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Why Listen Server</div>
+                    <div class="subsection-text">
+                        A dedicated server would have been architecturally cleaner - no host is also a player, so there's no privileged client. But for a small drop-in co-op prototype, <strong>listen server is the honest choice</strong>: it's what a session-based co-op game of this scale actually ships with, it requires no hosting infrastructure, and it forces me to confront the awkward case that a dedicated server hides - the fact that <strong>the host's client and the server are the same machine</strong>, and it's very easy to write logic that accidentally only works for them.
+                    </div>
+                </div>
+
+                <div class="critique-card">
+                    <div class="critique-title">⚠ The listen-server trap</div>
+                    <div class="critique-text">
+                        The single most common bug in this project: something works perfectly when you test it as the host, then does nothing on the client. Nearly every time, the cause was the same - <strong>logic running on the wrong side</strong>. On a listen server the host has authority, so anything you write naively "just works" for them. The client is the only real test. I ended up doing all my first-pass testing <em>as the client</em>, precisely because it's the side that tells the truth.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: TOMB OBJECTIVES -->
+        <div id="tombs" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">⚰ The Tomb</div>
+                <div class="content-block">
+                    The tomb is the whole objective system compressed into a single actor. It holds its own state, runs its own spawn loop, and reports its own death. There is no central objective manager - the objective <em>is</em> the actor, and the world's remaining count is just a tally of how many are still alive.
+                </div>
+
+                <div class="section-title" style="margin-top:2rem;">🔄 The Lifecycle</div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Dormant</div>
+                        <div class="flow-body-text">The tomb sits inert. It has a sphere trigger - its <strong>activation radius</strong> - and it does nothing at all until a player crosses it. This means the map can be approached in any order; the players decide which fight they're picking, and when.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Activation</div>
+                        <div class="flow-body-text">A player entering the radius wakes the tomb. Activation is checked <code>on the server only</code> - the client's overlap is not trusted - and the resulting awake state is replicated out so every player sees the tomb light up at the same moment.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">The Spawn Loop</div>
+                        <div class="flow-body-text">Once awake, a looping timer fires every <strong>X seconds</strong> and spawns an enemy at the tomb's mouth, up to a configured live cap. This continues <em>indefinitely</em>. There is no wave count, no "clear the last enemy and it stops." The tomb is a faucet, and the only fix is turning it off.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">4</div>
+                    <div>
+                        <div class="flow-body-title">Destruction</div>
+                        <div class="flow-body-text">A grenade thrown into the tomb destroys it. On detonation the server validates the hit, clears the spawn timer, marks the tomb dead, and <strong>decrements the shared counter</strong>. Any player can do this - host or client, it's the same code path, because the server is the one running it either way.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">5</div>
+                    <div>
+                        <div class="flow-body-title">Session Complete</div>
+                        <div class="flow-body-text">When the last tomb dies, the counter hits zero and the objective is complete for everyone simultaneously.</div>
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">🎛 The Tuning Fields</div>
+                <div class="content-block">
+                    The tomb is designed to be re-tuned entirely from its details panel, without touching the Blueprint graph. Every field below is exposed and per-instance, so two tombs in the same map can behave completely differently.
+                </div>
+
+                <table class="tier-table">
+                    <tr>
+                        <th>Field</th>
+                        <th>Owner</th>
+                        <th>What It Controls</th>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Activation Radius</td>
+                        <td><span class="tier-pill pill-server">Server</span></td>
+                        <td>How close a player must get before the tomb wakes. Wide radius = the fight starts before you're ready. Tight radius = the players choose the engagement.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Spawn Interval</td>
+                        <td><span class="tier-pill pill-server">Server</span></td>
+                        <td>Seconds between spawns. The single most important pacing dial in the project - it defines how long the players can afford to spend <em>not</em> solving the tomb.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Live Enemy Cap</td>
+                        <td><span class="tier-pill pill-server">Server</span></td>
+                        <td>Ceiling on simultaneous enemies from this tomb. Stops an ignored tomb from turning into an unwinnable and unshippable performance disaster.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Enemy Type</td>
+                        <td><span class="tier-pill pill-server">Server</span></td>
+                        <td>Which enemy class this tomb produces. Lets one tomb pressure with numbers and another pressure with threat.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Is Active / Is Destroyed</td>
+                        <td><span class="tier-pill pill-both">Replicated</span></td>
+                        <td>The tomb's state, replicated to all clients so the visual and audio feedback fire in sync for everyone.</td>
+                    </tr>
+                </table>
+
+                <div class="media-grid-2">
+                    <div>
+                        <div class="media-frame">
+                            <img src="./projects/standalone-coop/enter-objective.gif" alt="Objective Radius">
+                        </div>
+                        <div class="media-caption">Objective is added to the player when entering the radius</div>
+                    </div>
+                    <div>
+                        <div class="media-frame">
+                            <img src="./projects/standalone-coop/destroy-objective.gif" alt="Objective Destroyed">
+                        </div>
+                        <div class="media-caption">The tomb is destroyed when the player throws the grenade</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Objective's Design Decision</div>
+                    <div class="subsection-text">
+                        The tomb could have been destroyed by shooting it. But, I did not want to sacrifice the fast-paced action that will be happening with the enemy spawns and change the players attention to the tombs. <br>
+                        Hence, The design decision to destroy the tombs with the grenades while the players can continue to engage with the spawned enemies.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: ENEMIES & GAS -->
+        <div id="enemies" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">⚔ The Enemies</div>
+                <div class="content-block">
+                    The enemies here are deliberately <strong style="color:var(--emerald);">simple</strong>. They spawn, they find the nearest player, they close, they attack. This is not the layered State Tree AI from <em>Project Whimsical</em>, and it isn't trying to be - the interesting problem in this project lives in the networking and the objective, and a complex AI would have been noise. The enemy's job is to <strong>generate pressure</strong>, not to be a puzzle.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">📍</div>
+                        <div class="goal-name">Nearest-player targeting</div>
+                        <div class="goal-desc">On spawn and on a re-evaluation tick, the enemy scans the player array and picks the closest. Simple, but it produces the emergent behaviour that matters in co-op: the crowd naturally <em>splits</em> between players.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🧭</div>
+                        <div class="goal-name">Close and attack</div>
+                        <div class="goal-desc">Navigate to the target, attack in range, re-evaluate if the target dies or another player gets closer. No patrol, no search, no investigate - the tomb already told them where you are.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🖥</div>
+                        <div class="goal-name">Server-side brain</div>
+                        <div class="goal-desc">All AI logic runs on the server. Clients only ever see the replicated movement and the cosmetic results of abilities - they never make a decision on the enemy's behalf.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">The Split Emerges For Free</div>
+                    <div class="subsection-text">
+                        Nearest-player targeting was chosen for its simplicity, but it turned out to carry real design weight. Because enemies continuously re-evaluate, a player who <strong>steps away from the group to throw a grenade</strong> starts pulling aggro toward themselves - and a player who <strong>steps forward to hold the line</strong> naturally soaks it. The AI didn't need a threat system or a taunt mechanic to produce the classic tank-and-objective dynamic. It fell out of <em>proximity</em> alone. That's the cheapest design win in the whole project.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">🧬 Combat via GAS</div>
+                <div class="content-block">
+                    Health, damage, and death all run through the <strong>Gameplay Ability System</strong>. This was not the shortest path - a replicated float and a damage event would have worked for a prototype this size - but it is the correct one, because GAS was <em>built</em> for the prediction and authority problems that multiplayer creates.
+                </div>
+
+                <table class="tier-table">
+                    <tr>
+                        <th>Element</th>
+                        <th>Runs On</th>
+                        <th>Detail</th>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Attribute Set</td>
+                        <td><span class="tier-pill pill-both">Replicated</span></td>
+                        <td>Health / Max Health on both players and enemies. The Attribute Set replicates natively, so the health bar above an enemy's head is correct on every machine without a single custom RepNotify.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Damage</td>
+                        <td><span class="tier-pill pill-server">Server</span></td>
+                        <td>Applied as a Gameplay Effect. The server is the only thing that ever mutates an attribute - a client cannot decide it dealt damage, it can only <em>ask</em>.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Abilities</td>
+                        <td><span class="tier-pill pill-both">Predicted</span></td>
+                        <td>Player attacks and the grenade throw are Gameplay Abilities. The local client plays the animation immediately for responsiveness; the server confirms the outcome.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Death</td>
+                        <td><span class="tier-pill pill-server">Server</span></td>
+                        <td>Health reaching zero is detected server-side, which then triggers the death state and cleans up the actor. Clients react to the replicated result.</td>
+                    </tr>
+                    <tr>
+                        <td class="tier-name">Cosmetic FX</td>
+                        <td><span class="tier-pill pill-client">Client</span></td>
+                        <td>Hit reactions, impact VFX, and audio are fired via Gameplay Cues, which multicast - every player sees the hit, but no player's machine decides whether it happened.</td>
+                    </tr>
+                </table>
+
+                <div class="media-grid-1">
+                    <div>
+                        <div>
+                            <div class="media-frame">
+                                <img src="./projects/standalone-coop/AI_Change.gif" alt="AI Changing the target">
+                            </div>
+                            <div class="media-caption">Nearest-player targeting producing an unscripted division of the crowd.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: REPLICATION -->
+        <div id="replication" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">📡 Who Owns What</div>
+                <div class="content-block">
+                    This is the tab that would not exist if this were a single-player project. Every system above had to answer one question before a single node was placed: <strong style="color:var(--emerald);">who is allowed to be right?</strong>
+                </div>
+
+                <div class="formula-block">
+                    <div class="formula-label">The Rule I Followed</div>
+                    <div class="formula">
+                        <span class="var">Client requests </span> &rarr; <span class="num">Server decides </span> &rarr; <span class="var">All observe </span>
+                    </div>
+                    <div class="formula-note">
+                        A client never changes state. It asks for a change, and then it watches the result arrive.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2rem;">🔁 The Grenade, Traced End to End</div>
+                <div class="content-block">
+                    The clearest example is the objective verb itself. Here is the full round trip when a <strong>client</strong> - not the host - destroys a tomb.
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Input (Client)</div>
+                        <div class="flow-body-text">The client presses throw. The Gameplay Ability activates locally and <strong>plays the animation immediately</strong> - this is the only thing the client is allowed to do unilaterally, and it exists purely so the throw feels instant rather than laggy.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">Request (Client → Server)</div>
+                        <div class="flow-body-text">A <code>Server RPC</code> carries the throw request and its parameters. The client is now finished making decisions.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">Spawn &amp; Simulate (Server)</div>
+                        <div class="flow-body-text">The server spawns the grenade as a <strong>replicated actor</strong>. It simulates on the server; clients receive its movement. There is exactly one grenade in the world, and it belongs to the server.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">4</div>
+                    <div>
+                        <div class="flow-body-title">Detonation &amp; Validation (Server)</div>
+                        <div class="flow-body-text">The server evaluates the blast. If a tomb is in range and awake, the server sets <code>Is Destroyed</code>, clears the spawn timer, and decrements the shared counter. <strong>This is the moment the objective actually advances</strong>, and it happens in exactly one place regardless of who threw.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">5</div>
+                    <div>
+                        <div class="flow-body-title">Broadcast (Server → All)</div>
+                        <div class="flow-body-text">The destroyed state replicates, and a <code>Multicast</code> fires the explosion VFX, the camera shake, and the audio. The updated counter replicates to every HUD. The thrower and the bystander get the confirmation on the same tick.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Where the Objective State Actually Lives</div>
+                    <div class="subsection-text">
+                        Each tomb owns its own state - there's no separate objective manager holding a list of things it doesn't control. The advantage is that a tomb is a <strong>self-contained, drag-and-droppable objective</strong>: place five in a level and you have a five-tomb map with no other setup. The <strong>shared counter</strong> lives at session level, replicated to everyone, and every tomb decrements it on death. Objective state is a tally of actor state, not a duplicate of it.
+                    </div>
+                </div>
+
+                <div class="critique-card">
+                    <div class="critique-title">⚠ The honest cost of that decision</div>
+                    <div class="critique-text">
+                        Putting the state in the actor was the fastest way to a working prototype, but it does not scale to <strong>objective types</strong>. Right now the session only knows how to count one thing: dead tombs. If I wanted a map that mixed "destroy the tombs" with "escort the cart" and "hold the ground for 60 seconds," the counter would have to become something a lot smarter than an integer, and I would need the objective manager I currently don't have. That's the first thing I'd rebuild.
+                    </div>
+                </div>
+
+                <div class="media-grid-1" style="max-width:50%;margin:0 auto;">
+                    <div>
+                        <div>
+                            <div class="media-frame" style="aspect-ratio:auto;height:auto;">
+                                <img src="./projects/standalone-coop/Grenade.png" alt="Grenade Blueprint" style="width:100%;height:auto;object-fit:contain;display:block;">
+                            </div>
+                            <div class="media-caption">Grenade is triggered on multicast level.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 6: DESIGN PHILOSOPHY -->
+        <div id="design" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">🎨 The Design Argument</div>
+                <div class="content-block">
+                    Co-op is not single-player with a second body in it. A co-op encounter only earns the name if it produces something two players can do <em>that one player cannot</em>. That was the design brief I held this project to, and it's the reason each of the choices below looks the way it does.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">✂</div>
+                        <div class="goal-name">Split the verbs</div>
+                        <div class="goal-desc">Fighting and objective-solving use <em>different</em> actions. If both were "shoot the thing," two players would simply shoot it twice as fast. Because the grenade is a commitment, one player must cover the other.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">♾</div>
+                        <div class="goal-name">Make the pressure infinite</div>
+                        <div class="goal-desc">Finite waves let a competent team just grind. An endless spawn loop removes attrition as a strategy and forces the players toward the actual solution - the tomb.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">📊</div>
+                        <div class="goal-name">One counter, no scoreboard</div>
+                        <div class="goal-desc">Shared progress removes the incentive to compete for kills. There is no personal best here. There's a tomb, and it's still spawning.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🚪</div>
+                        <div class="goal-name">Latecomers are welcome</div>
+                        <div class="goal-desc">Because the world is a live, replicated state rather than a script the host started, dropping in mid-session is not an edge case. It's just a player arriving.</div>
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">The Activation Radius Is the Difficulty Curve</div>
+                    <div class="subsection-text">
+                        The single most powerful design lever in the level isn't the spawn interval - it's <strong>where the tombs are and how far their radii reach</strong>. Two tombs with overlapping radii mean one careless step wakes both, and now two faucets are running while the players have only one grenade window at a time. Two tombs placed far apart mean a team can choose to <em>split up</em> and solve them in parallel, gambling that each player can survive alone. Neither of those encounters needed new code. They're both <strong>authored purely by placement</strong>, which is exactly what a designer-facing system should let you do.
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Tuning Levers</div>
+                    <div class="subsection-text">
+                        The entire encounter feel is re-tunable from the tomb's exposed fields. <strong>Spawn Interval</strong> is the aggression dial - it defines how much time the players are given to <em>not</em> be solving the objective. <strong>Live Enemy Cap</strong> is the safety rail, keeping an ignored tomb from becoming unwinnable. <strong>Activation Radius</strong> decides whether the players choose the fight or the fight chooses them. And <strong>Enemy Type</strong> lets one tomb pressure with numbers and another pressure with threat, without any new logic.
+                    </div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">Reference Study</div>
+                    <div class="subsection-text">
+                        The tomb owes an obvious debt to the <strong>Nests of <em>Left 4 Dead</em>'s director</strong> and, more directly, to the <strong>Breeder Tumors of <em>Gears of War</em></strong> and the <strong>Hive/nest objectives</strong> that recur across co-op shooters - a source of infinite enemies that must be closed rather than outfought. The drop-in session model is the one used by session-based co-op broadly: browse, join, play, leave, with no lobby ceremony in between.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 7: LEARNINGS -->
+        <div id="learnings" class="tab-content">
+            <div class="section-container">
+                <div class="section-title">📚 What I Learned</div>
+                <div class="content-block">
+                    This was my first project built network-first rather than networked afterwards. The lessons were mostly about discipline.
+                </div>
+
+                <div class="goal-grid">
+                    <div class="goal-card">
+                        <div class="goal-icon">🖥</div>
+                        <div class="goal-name">Test as the client, always</div>
+                        <div class="goal-desc">The host lies to you. On a listen server, sloppy logic works fine for the host and silently fails for everyone else. Making the client my <em>default</em> test seat caught more bugs than any other single habit.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🔒</div>
+                        <div class="goal-name">Authority is a design decision</div>
+                        <div class="goal-desc">"Who owns this?" is not an engineering afterthought - it changes what the mechanic <em>is</em>. Deciding the server owns the counter is what made shared credit possible in the first place.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🧬</div>
+                        <div class="goal-name">GAS earns its overhead in MP</div>
+                        <div class="goal-desc">In single-player, GAS often feels like ceremony for what a float could do. In multiplayer, the prediction and authority model it hands you for free is the reason to use it.</div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-icon">🎯</div>
+                        <div class="goal-name">Simple AI, good encounter</div>
+                        <div class="goal-desc">Nearest-player targeting is about as basic as AI gets, and it produced a genuine tank-and-objective split with zero threat logic. Encounter design did the work the AI didn't have to.</div>
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">🚫 Things I Do Not Like</div>
+                <div class="content-block">
+                    Honest critiques - the parts I'd rebuild given another pass.
+                </div>
+
+                <div class="critique-card">
+                    <div class="critique-title">⚠ The objective system doesn't generalise</div>
+                    <div class="critique-text">
+                        The tomb owns its own state, and the session just counts dead tombs. That's clean for <em>this</em> objective and useless for any other. <strong>There is currently no way to express "hold this point" or "escort this thing"</strong> without writing a parallel system from scratch. A proper objective interface - with a manager that tracks heterogeneous objectives - is what this needs, and I built the shortcut instead.
+                    </div>
+                </div>
+
+                <div class="critique-card">
+                    <div class="critique-title">⚠ Enemy variety is a single archetype</div>
+                    <div class="critique-text">
+                        Every enemy runs the same behaviour: find nearest, close, attack. That's enough to create <em>pressure</em>, but not enough to create <strong>decisions</strong>. A ranged enemy would punish players who stand still to throw; a shielded enemy would force the team to actually co-ordinate rather than just point in the same direction. Right now the enemies are a tax, not a puzzle.
+                    </div>
+                </div>
+
+                <div class="critique-card">
+                    <div class="critique-title">⚠ No downed / revive state</div>
+                    <div class="critique-text">
+                        The most obvious missing co-op verb. Without a downed state, a player death has no cost that the <em>other</em> player has to respond to - and the entire genre's most reliable co-op moment ("I'll get you, cover me") isn't available. This is the biggest single design gap and the first thing on the list below.
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top:2.5rem;">🧭 Next Steps</div>
+
+                <div class="flow-step">
+                    <div class="flow-num">1</div>
+                    <div>
+                        <div class="flow-body-title">Downed &amp; revive</div>
+                        <div class="flow-body-text">Add a <strong>downed state</strong> with a bleed-out timer and a revive interaction. This turns a teammate's death into a decision for the survivor - abandon the grenade run and go get them, or finish the tomb and hope the timer holds. That trade is the co-op fantasy.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">2</div>
+                    <div>
+                        <div class="flow-body-title">A real objective interface</div>
+                        <div class="flow-body-text">Replace the tomb-counts-as-objective shortcut with an <strong>objective interface</strong> and a session-level manager, so a map can mix destruction, holding, and escort objectives without new bespoke systems.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">3</div>
+                    <div>
+                        <div class="flow-body-title">Enemy archetypes</div>
+                        <div class="flow-body-text">Introduce a <strong>ranged</strong> and a <strong>shielded</strong> enemy so the crowd asks a question rather than just applying weight - and so the players have a reason to talk to each other.</div>
+                    </div>
+                </div>
+
+                <div class="flow-step">
+                    <div class="flow-num">4</div>
+                    <div>
+                        <div class="flow-body-title">Player-count scaling</div>
+                        <div class="flow-body-text">Scale <strong>spawn interval and enemy cap</strong> against the live player count, so a tomb woken by a solo player and a tomb woken by four are the same encounter, not the same numbers.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-text">✦ Sidhvi's Design Journal ✦</div>
+        <div class="footer-sub">Standalone Project - Drop-In Co-Op Session</div>
+    </footer>
+
+    <script>
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            document.querySelector('.tabs-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ── Spawn pressure model ──
+        const intervalSlider = document.getElementById('intervalSlider');
+        const clearSlider = document.getElementById('clearSlider');
+        const playerSlider = document.getElementById('playerSlider');
+
+        const intervalOut = document.getElementById('intervalOut');
+        const spawnedOut = document.getElementById('spawnedOut');
+        const perPlayerOut = document.getElementById('perPlayerOut');
+        const verdictOut = document.getElementById('verdictOut');
+        const verdictSub = document.getElementById('verdictSub');
+
+        function updateModel() {
+            const interval = parseInt(intervalSlider.value, 10);
+            const clear = parseInt(clearSlider.value, 10);
+            const players = parseInt(playerSlider.value, 10);
+
+            const spawned = Math.floor(clear / interval);
+            // one player is committing to the grenade run, so the rest hold the line
+            const holders = Math.max(1, players - 1);
+            const perPlayer = spawned / holders;
+
+            intervalOut.textContent = interval + 's';
+            spawnedOut.textContent = spawned;
+            perPlayerOut.textContent = perPlayer.toFixed(1);
+
+            let verdict, sub;
+            if (perPlayer < 3)       { verdict = 'Trivial';    sub = 'no reason to co-operate'; }
+            else if (perPlayer < 6)  { verdict = 'Tense';      sub = 'a real fight'; }
+            else if (perPlayer < 10) { verdict = 'Desperate';  sub = 'someone has to commit'; }
+            else                     { verdict = 'Unwinnable'; sub = 'the cap is doing the work'; }
+
+            verdictOut.textContent = verdict;
+            verdictSub.textContent = sub;
+        }
+
+        [intervalSlider, clearSlider, playerSlider].forEach(s =>
+            s.addEventListener('input', updateModel));
+        updateModel();
+    </script>
+</body>
+</html>
