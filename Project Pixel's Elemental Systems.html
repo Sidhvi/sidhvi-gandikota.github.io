@@ -99,7 +99,7 @@
         .nav-title {
             font-family: 'Orbitron', monospace;
             color: var(--cyan);
-            font-size: xx-large;
+            font-size: 0.85rem;
             font-weight: 600;
             letter-spacing: 0.18em;
             text-transform: uppercase;
@@ -509,6 +509,24 @@
         @media (max-width: 768px) {
             .max-w {
                 padding: 0 20px;
+            }
+
+            .design-journal-nav {
+                height: auto;
+                padding: 0.75rem 1rem;
+            }
+
+            .nav-content {
+                flex-wrap: wrap;
+                justify-content: center;
+                row-gap: 0.5rem;
+                text-align: center;
+            }
+
+            .nav-title {
+                order: -1;
+                width: 100%;
+                font-size: 0.75rem;
             }
 
             .gif-grid {

@@ -719,11 +719,30 @@
             text-transform: uppercase;
         }
 
+        @media (max-width: 900px) {
+            .board-section { padding: 3rem 1.5rem 1rem; }
+        }
+
+        @media (max-width: 700px) {
+            .credits-list { grid-template-columns: 1fr; }
+        }
+
         @media (max-width: 640px) {
             .cards-row { grid-template-columns: minmax(0, 320px); }
-            .board { padding: 2rem 1.5rem 2.5rem; }
-            nav { padding: 0 1rem; }
-            .nav-links { gap: 1rem; }
+            .board { padding: 2rem 1.25rem 2.5rem; }
+            .board-section { padding: 2.5rem 1rem 1rem; }
+            nav {
+                padding: 0.65rem 1rem;
+                height: auto;
+                flex-wrap: wrap;
+                justify-content: center;
+                row-gap: 0.5rem;
+            }
+            .nav-title { font-size: 0.68rem; }
+            .nav-links { gap: 0.9rem; flex-wrap: wrap; justify-content: center; }
+            .nav-links a { font-size: 0.65rem; }
+            .hero { padding: 3.5rem 1.25rem 2rem; }
+            .project-card { flex-basis: 100%; max-width: 360px; }
         }
     </style>
 </head>

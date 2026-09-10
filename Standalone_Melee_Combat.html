@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Free-Flow Melee Combat - Arkham-Inspired Slot-Based Hand-to-Hand System - Standalone Mechanic Deep Dive">
     <title>Free-Flow Melee Combat - Sidhvi's Design Journal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             /* Detective / interrogation theme: gunmetal + crimson strike + bone white */
@@ -146,8 +146,8 @@
         }
 
         .mechanic-lore {
-            font-family: 'IM Fell English', serif;
-            font-style: italic;
+            font-family: 'Inter', Arial, sans-serif;
+            font-weight: 600;
             font-size: 1.1rem;
             color: var(--coin-pale);
             max-width: 640px;
@@ -461,8 +461,8 @@
 
         /* pull quote */
         .pull-quote {
-            font-family: 'IM Fell English', serif;
-            font-style: italic;
+            font-family: 'Inter', Arial, sans-serif;
+            font-weight: 600;
             font-size: 1.15rem;
             color: var(--coin-pale);
             text-align: center;
@@ -707,6 +707,7 @@
                     Each enemy runs a <strong>State Tree</strong> that walks it through the encounter loop. The states gate cleanly off the slot system and the attack token, so the AI is mostly bookkeeping around two shared resources.
                 </div>
 
+                <div style="overflow-x: auto;">
                 <table class="tier-table">
                     <thead>
                         <tr>
@@ -753,6 +754,7 @@
                         </tr>
                     </tbody>
                 </table>
+                </div>
 
                 <div class="media-frame" style="max-width: 50%; align-content: center">
                     <img src="./projects/standalone-melee-combat/State_Tree.png" alt="StateTree diagram"

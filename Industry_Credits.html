@@ -408,11 +408,22 @@
             text-transform: uppercase;
         }
 
+        @media (max-width: 900px) {
+            .board-section { padding: 2rem 1.5rem 1rem; }
+        }
+
         @media (max-width: 640px) {
-            .board { padding: 2rem 1.5rem 2.5rem; }
+            .board { padding: 2rem 1.25rem 2.5rem; }
             .board-section { padding: 2rem 1rem 1rem; }
-            nav { padding: 0 1rem; }
-            .nav-links { gap: 1rem; }
+            nav {
+                padding: 0.65rem 1rem;
+                height: auto;
+                flex-wrap: wrap;
+                justify-content: center;
+                row-gap: 0.5rem;
+            }
+            .nav-title { font-size: 0.68rem; }
+            .nav-links { gap: 1rem; flex-wrap: wrap; justify-content: center; }
             .credits-list { grid-template-columns: 1fr; }
         }
     </style>

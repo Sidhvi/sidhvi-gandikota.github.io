@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Drop-In Co-Op Session - Listen-Server Multiplayer, Replicated Tomb Objectives &amp; GAS Combat - Standalone Project">
     <title>Drop-In Co-Op Session - Sidhvi's Design Journal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             /* Necropolis theme: ember orange + ash steel + bone white */
@@ -120,8 +120,8 @@
             text-shadow: 0 0 40px rgba(224,138,60,0.22);
         }
         .mechanic-lore {
-            font-family: 'IM Fell English', serif;
-            font-style: italic;
+            font-family: 'Inter', Arial, sans-serif;
+            font-weight: 600;
             font-size: 1.1rem;
             color: var(--coin-pale);
             max-width: 100%;
@@ -461,8 +461,8 @@
 
         /* pull quote */
         .pull-quote {
-            font-family: 'IM Fell English', serif;
-            font-style: italic;
+            font-family: 'Inter', Arial, sans-serif;
+            font-weight: 600;
             font-size: 1.15rem;
             color: var(--coin-pale);
             text-align: center;
@@ -750,6 +750,7 @@
                     The tomb is designed to be re-tuned entirely from its details panel, without touching the Blueprint graph. Every field below is exposed and per-instance, so two tombs in the same map can behave completely differently.
                 </div>
 
+                <div style="overflow-x: auto;">
                 <table class="tier-table">
                     <tr>
                         <th>Field</th>
@@ -782,6 +783,7 @@
                         <td>The tomb's state, replicated to all clients so the visual and audio feedback fire in sync for everyone.</td>
                     </tr>
                 </table>
+                </div>
 
                 <div class="media-grid-2">
                     <div>
@@ -846,6 +848,7 @@
                     Health, damage, and death all run through the <strong>Gameplay Ability System</strong>. This was not the shortest path - a replicated float and a damage event would have worked for a prototype this size - but it is the correct one, because GAS was <em>built</em> for the prediction and authority problems that multiplayer creates.
                 </div>
 
+                <div style="overflow-x: auto;">
                 <table class="tier-table">
                     <tr>
                         <th>Element</th>
@@ -878,6 +881,7 @@
                         <td>Hit reactions, impact VFX, and audio are fired via Gameplay Cues, which multicast - every player sees the hit, but no player's machine decides whether it happened.</td>
                     </tr>
                 </table>
+                </div>
 
                 <div class="media-grid-1">
                     <div>
